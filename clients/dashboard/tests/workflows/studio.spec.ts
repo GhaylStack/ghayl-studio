@@ -73,7 +73,7 @@ for (const [reason, status] of [["role removal", 200], ["permission lookup failu
     await mockJsonResponse(page, "**/api/v1/workflows/definitions", []);
     await mockJsonResponse(page, "**/api/v1/workflows/studio*", []);
     await page.goto("/studio?culture=en-US");
-    await expect(page.getByText("You do not have access to this page.", { exact: true })).toBeVisible();
+    await expect(page.getByRole("main")).toContainText("You do not have access to this page.");
     await expect(page.locator("select")).toHaveCount(0);
   });
 }
