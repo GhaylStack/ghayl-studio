@@ -1,4 +1,4 @@
-import { createContext, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { tokenStore } from "@/auth/token-store";
 import { decodeJwt, isTokenExpired, type JwtClaims } from "@/auth/jwt";
@@ -121,13 +121,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { claims, usable } = readStoredSession();
     return usable ? claimsToUser(claims, tokenStore.getPermissions()) : null;
   });
-  // Hydrated once permissions have been fetched for the current subject. Seed
-  // from any cached list so a warm reload doesn't flash ungated UI.
-  const [permissionsHydrated, setPermissionsHydrated] = useState<boolean>(() => {
-    if (!tokenStore.getAccessToken()) return true;
-    return tokenStore.getPermissions().length > 0;
-  });
-  const lastHydratedSubject = useRef<string | null>(null);
+  // A cached grant may have been revoked since the last visit. Wait for
+  // this mount's server response before opening permission-gated pages.
+  const [permissionsHydrated, setPermissionsHydrated] = useState(() => !tokenStore.getAccessToken());
   const [impersonation, setImpersonation] = useState<ImpersonationInfo | null>(() => {
     const { claims, usable } = readStoredSession();
     return usable ? claimsToImpersonation(claims) : null;
@@ -177,14 +173,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       : null,
   );
   useEffect(() => {
-    if (!subject) {
-      lastHydratedSubject.current = null;
-      return;
-    }
-    if (lastHydratedSubject.current === subject && permissionsHydrated) {
-      return;
-    }
-    lastHydratedSubject.current = subject;
+    if (!subject) return;
+    // StrictMode can cancel the first request and replay the effect for the
+    // same subject. Each active effect must own a live permission request.
     let cancelled = false;
     void (async () => {
       try {
@@ -196,13 +187,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       } catch {
         // A fetch failure must not sign the user out — gated UI just stays
         // hidden until the next successful hydration.
-        if (!cancelled && sessionScope(decodeJwt(tokenStore.getAccessToken())) === subject) setPermissionsHydrated(true);
+        if (!cancelled && sessionScope(decodeJwt(tokenStore.getAccessToken())) === subject) {
+          tokenStore.setPermissions([]);
+          setPermissionsHydrated(true);
+        }
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, [subject, permissionsHydrated]);
+  }, [subject]);
 
   const [sessionEpoch, setSessionEpoch] = useState(0);
   useEffect(() => {

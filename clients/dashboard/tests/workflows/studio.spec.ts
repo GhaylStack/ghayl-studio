@@ -61,3 +61,19 @@ for (const language of ["ar-OM", "en-US"]) {
     }
   }
 }
+
+for (const [reason, status] of [["role removal", 200], ["permission lookup failure", 503]] as const) {
+  test(`Studio discards cached reader permission after ${reason}`, async ({ page }) => {
+    await seedAuthedSession(page, TEST_USER);
+    await installShellMocks(page);
+    await page.addInitScript(() => {
+      localStorage.setItem("GhaylStudio.dashboard.permissions", JSON.stringify(["Permissions.Workflows.ReadStudio"]));
+    });
+    await mockJsonResponse(page, "**/api/v1/identity/permissions", [], { status });
+    await mockJsonResponse(page, "**/api/v1/workflows/definitions", []);
+    await mockJsonResponse(page, "**/api/v1/workflows/studio*", []);
+    await page.goto("/studio?culture=en-US");
+    await expect(page.getByText("You do not have access to this page.", { exact: true })).toBeVisible();
+    await expect(page.locator("select")).toHaveCount(0);
+  });
+}
