@@ -36,3 +36,7 @@ Verified the scoped loader with 21 integration tests, 11 unit tests and 64 archi
 ## Theme lifetime review · c2f8407
 
 Workflows.Tests 11 · Architecture.Tests 64 · Integration.Tests 36. Verified both theme loaders after request disposal and checked tenant boundaries. See [test evidence](docs/TEST-EVIDENCE.md) for reproduction. Keep the remaining operational gates open.
+
+## Accessibility follow-up · 01a5f01
+
+The expanded live review found and corrected bright primary buttons, weak focus outlines and a clipped desktop outline. [ST-11](docs/ACCEPTANCE.md) now has local evidence for all twelve combinations. [Results and commands](docs/TEST-EVIDENCE.md#studio-keyboard-and-contrast-review) distinguish the injected failure, keyboard automation and screenshot review from the remaining human assistive technology check.

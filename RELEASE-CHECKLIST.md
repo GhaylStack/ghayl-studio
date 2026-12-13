@@ -48,3 +48,8 @@ Private review only. The coordinator owns release, distribution and deployment. 
 - [ ] Repeat the matching restore on an independent host. Keep the installation, manual accessibility and exact-commit CI gates open.
 
 - [x] Theme lifetime review · c2f8407. Release compiled with zero warnings. Passed the scoped product, tenant, permissions and cache-lifetime tests. [Evidence](docs/TEST-EVIDENCE.md)
+
+## Studio keyboard and contrast · 01a5f01
+
+- [x] [ST-11 local review](docs/TEST-EVIDENCE.md#studio-keyboard-and-contrast-review) covered 12 combinations, focus traversal, loading, failure, retry, empty state and contrast. Both clients built and linted with zero errors. Chromium passed 25/25.
+- [ ] Keep the human screen-reader and assistive technology review open before release.

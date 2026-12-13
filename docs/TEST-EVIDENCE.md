@@ -153,3 +153,26 @@ Reproduction filter for Integration.Tests with dotnet test -c Release --no-build
 These results supersede prior checks for this cache path only. They do not replace clean-system installation, independent-host recovery, assistive technology or required hosted checks.
 
 Before this theme-only follow-up, the ten-service Linux Compose exercise on ea7339b passed configuration validation, migration and the loopback /health/ready probe. Both admin and dashboard /config.json reported the expected API base. Used unique project verify-studio-66200a8c on Docker Desktop. This was not a clean native install.
+
+## Studio keyboard and contrast review
+
+13 December 2026 · UI source 01a5f017032da40c79fe892837399d52458453ec · previous 9d58337. Windows desktop, Chromium 159.0.8154.6, Playwright 1.65.2, axe-core 4.14.1. The local API carried c2f8407 and served a disposable Acme fixture. The two frontend changes did not touch the API.
+
+The initial [cycle-three sample](QA-CYCLE-3.md) did not focus the primary actions before evaluating them. The expanded test found insufficient contrast on blue actions. Default buttons now cap brand lightness and chroma, set opaque white labels and use a separate solid foreground outline. The admin signal alias follows the same rule. Studio also separates the error alert and Retry, and adds outlines to form controls. At 1440 × 900 the focused save action initially ended exactly at y=900. With the scroll margin it ends at y=884. The desktop rerun verified the complete outline in both languages and themes.
+
+A temporary driver used a signed-in designer, the dashboard on port 17532 and real HTTPS API on 17531. It held the register request open, simulated a 503 with the title “Unavailable” and then allowed live recovery. Keyboard navigation from the page reached Retry in five Tab presses at 360 px and seventeen at 768 and 1440 px. Enter restored the workspace. Tab navigation covered bilingual labels, mixed-script preview, subject, approval path and Save draft. Shift+Tab returned to the path. Each of 12 combinations (three widths, ar-OM and en-US, light and dark) had visible focus on Retry, the first label input and Save with zero page overflow. The driver used reduced motion and stopped before saving. See the earlier live matrix for submissions and approvals.
+
+Screenshot review covered 48 after images and six comparison sheets. Menus mirrored correctly, field labels remained readable and primary actions were distinguishable. The 768 px text inputs scroll internally for long values. Sampled Retry text contrast rose from 3.242–4.312 to 5.997–6.174. Outline versus surrounding surface rose from 1.712–2.747 to 16.724–19.643. Text color was converted to sRGB with Canvas. The other colors came from screenshot pixels. The accompanying local review folder is `review-packages/studio-accessibility` in the coordinator workspace. No session material is required to inspect it.
+
+Axe reported zero color-contrast violations on the post-fix main regions. One field label near the sticky header in each 360 px English theme was indeterminate at the final scroll position. It was legible when in view in the earlier input captures. Some loading screens had no axe-evaluable nodes and were visually checked. These findings support the scoped local journey. They do not substitute for a human screen-reader session or general WCAG certification.
+
+Both clients passed TypeScript and Vite production builds and full ESLint with zero errors (admin 8 warnings, dashboard 12 warnings). The single-worker Chromium selection passed 25/25, including 19 Studio and six authentication checks. The checked-in Studio test forces a bright accent and verifies keyboard focus, outline and text ratios including the hover brightness allowance. The initial dashboard build ran before the desktop scroll-margin adjustment. Vite built again after it. The isolated Playwright config selected port 17532 and temporary output directories. Mock shell realtime warnings did not affect the assertions.
+
+```powershell
+# Run in each client
+node node_modules/typescript/bin/tsc -b
+node node_modules/vite/bin/vite.js build
+node node_modules/eslint/bin/eslint.js .
+# Dashboard only
+node node_modules/@playwright/test/cli.js test tests/workflows/studio.spec.ts tests/auth/auth-typography.spec.ts --workers=1 --project=chromium
+```
