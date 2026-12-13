@@ -46,3 +46,5 @@ Private review only. The coordinator owns release, distribution and deployment. 
 - [x] 38edcec Release, tenant and permission cache regressions and Studio HTTP tests. [Evidence](docs/TEST-EVIDENCE.md)
 - [x] aff38ef populated downgrade impact and paired restore on the same machine, with audit digests and a private attachment.
 - [ ] Repeat the matching restore on an independent host. Keep the installation, manual accessibility and exact-commit CI gates open.
+
+- [x] Theme lifetime review · c2f8407. Release compiled with zero warnings. Passed the scoped product, tenant, permissions and cache-lifetime tests. [Evidence](docs/TEST-EVIDENCE.md)

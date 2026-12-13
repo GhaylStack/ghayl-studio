@@ -139,3 +139,17 @@ The separate recovery rehearsal used aff38ef Release binaries. Signed in to the 
 Restored the pre-downgrade snapshot again to an empty database and a fresh bucket. Compared deterministic sorted JSONB row SHA-256 values across all 72 application and infrastructure tables (966 rows, 215 audit records), and compared the one object's SHA-256. The manifest digest was c6d1ec8f27467017c3bf085b5e6071ba9f376823e34853fde022673e5394e8a9. Reapplied migrations, restarted with fresh Valkey, repeated the authenticated read, content digest and foreign tenant denials. Stopping only the restored database returned readiness 503 and liveness 200. The source remained unchanged. The target containers were on this same Windows machine. Independent disaster recovery still needs another host.
 
 Keep writes and scheduled jobs paused during rollback. Preserve the failed state and reconcile post-snapshot writes. Restore the matching application, catalog, tenant databases and private object versions into a fresh environment and verify hashes, permissions and audit history before resuming. Do not execute the destructive downgrade against a live database.
+
+## Theme lifetime review · c2f8407
+
+Rapid navigation in the related Flow application exposed two tenant-theme HTTP 500 responses while a pooled connection was still opening. Inspection found that the shared theme loader held a request-scoped context. A cache fill can continue after the initiating request disconnects. Tenant and default theme lookups now resolve an independent context per fill. Tenant-store queries without cancellation support finish before their scope is disposed. Cancellation is observed on both sides of that await.
+
+At c2f8407f4ccbdf92a1d575b84cd961c8f2d16b4e, dotnet build -c Release --no-restore -warnaserror -m:2 produced zero warnings and errors. The API binary contained the tested revision. Release test counts were Workflows.Tests 11 · Architecture.Tests 64 · Integration.Tests 36. Parsed the TRX files and required all selected tests to pass. HTTP and integration selection by class was PermissionCacheInvalidationTests 5, TenantThemeTests 12, TenantHeaderOverrideTests 8, WorkflowTests 8, TenantThemeCacheTests 1, SessionTenantIsolationTests 2. SharedThemeFillCompletesAfterRequestScopeDisposal delays both factories until the request has been disposed, then checks that both complete. Existing invalidation and tenant-header checks ran in the same selection.
+
+Reproduction filter for Integration.Tests with dotnet test -c Release --no-build
+
+    --filter "FullyQualifiedName~WorkflowTests.Studio_|FullyQualifiedName~TenantThemeCacheTests|FullyQualifiedName~TenantThemeTests|FullyQualifiedName~TenantHeaderOverrideTests|FullyQualifiedName~PermissionCacheInvalidationTests|FullyQualifiedName~SessionTenantIsolationTests"
+
+These results supersede prior checks for this cache path only. They do not replace clean-system installation, independent-host recovery, assistive technology or required hosted checks.
+
+Before this theme-only follow-up, the ten-service Linux Compose exercise on ea7339b passed configuration validation, migration and the loopback /health/ready probe. Both admin and dashboard /config.json reported the expected API base. Used unique project verify-studio-66200a8c on Docker Desktop. This was not a clean native install.

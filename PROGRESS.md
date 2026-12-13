@@ -32,3 +32,7 @@ Release build, 11/11 unit, 64/64 architecture, 4/4 product HTTP and 106/106 addi
 ## 38edcec · tenant-bound permission cache
 
 Verified the scoped loader with 21 integration tests, 11 unit tests and 64 architecture tests. The populated recovery on aff38ef matched 72 table digests and one private object. See [details and rollback impact](docs/TEST-EVIDENCE.md). Continue with independent-host recovery, clean installations and manual accessibility review. The current CI allocation issue remains external.
+
+## Theme lifetime review · c2f8407
+
+Workflows.Tests 11 · Architecture.Tests 64 · Integration.Tests 36. Verified both theme loaders after request disposal and checked tenant boundaries. See [test evidence](docs/TEST-EVIDENCE.md) for reproduction. Keep the remaining operational gates open.
