@@ -28,3 +28,7 @@ Release build, 11/11 unit, 64/64 architecture, 4/4 product HTTP and 106/106 addi
 - 5d7296c batches authorization checks, removes private columns from shared pages, protects internal field values and pins entries to the active approved path.
 - 1e0d858 and aff38ef add HTTP reference boundaries, browser regression, load replay and bilingual instructions. [Acceptance](docs/ACCEPTANCE.md) tracks each launch criterion. [Results](docs/QA-CYCLE-3.md) include 1,500 validated reads, p95 140.06 ms, 12 live role journeys, restart and recovery.
 - Manual accessibility review and clean-host/off-host recovery remain open. Retain the earlier Linux workload result for comparison. No merge, deployment or stable publication.
+
+## 38edcec · tenant-bound permission cache
+
+Verified the scoped loader with 21 integration tests, 11 unit tests and 64 architecture tests. The populated recovery on aff38ef matched 72 table digests and one private object. See [details and rollback impact](docs/TEST-EVIDENCE.md). Continue with independent-host recovery, clean installations and manual accessibility review. The current CI allocation issue remains external.

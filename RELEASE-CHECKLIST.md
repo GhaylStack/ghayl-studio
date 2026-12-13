@@ -40,3 +40,9 @@ Private review only. The coordinator owns release, distribution and deployment. 
 - [x] Live independent review, restart and correction, 12 language/width/theme combinations, two independent template publications and sampled contrast.
 - [x] Restore a logical backup to a second network-isolated PostgreSQL container on the same host and compare records and workflow decisions per tenant.
 - [ ] Validate clean hosts, off-host data and object recovery, manual assistive technology and focus traversal, and the final candidate in hosted CI. Repeat the original Linux load conditions and investigate cancellation noise if it recurs.
+
+## Local follow-up
+
+- [x] 38edcec Release, tenant and permission cache regressions and Studio HTTP tests. [Evidence](docs/TEST-EVIDENCE.md)
+- [x] aff38ef populated downgrade impact and paired restore on the same machine, with audit digests and a private attachment.
+- [ ] Repeat the matching restore on an independent host. Keep the installation, manual accessibility and exact-commit CI gates open.
