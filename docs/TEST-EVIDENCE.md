@@ -176,3 +176,14 @@ node node_modules/eslint/bin/eslint.js .
 # Dashboard only
 node node_modules/@playwright/test/cli.js test tests/workflows/studio.spec.ts tests/auth/auth-typography.spec.ts --workers=1 --project=chromium
 ```
+
+## Studio preview keyboard isolation
+
+2026-12-14 (Muscat) · Windows · source 6f5f06c79c772e1e1e998a6fd530d1e343a68c53 · ST-11
+
+On the previous implementation, the new English 360 px light-mode case entered a sample with a valid subject, path and labels. Enter triggered draft navigation and the expected sample cell never appeared. Separate native forms now keep preview input and draft submission independent.
+
+- Chromium, one worker, route mocks, Vite on localhost 19212. All 19 tests in `clients/dashboard/tests/workflows/studio.spec.ts` passed in 37.1 s. The 12 combinations of Arabic/English, 360/768/1440 px and both themes checked Enter inside the text field, Tab and Enter on Add, named table and text field, language and status updates, and no workflow POST before explicit Save. Save sent one draft POST with the chosen version, subject and null field value. The mock returned 409 to avoid a real write. No server persistence was claimed. Background SignalR negotiation warnings occurred without a live backend.
+- The first suite run also caught a transient focus contrast ratio of 1.04 on Save. The keyboard outline now appears without a transition. The same 3:1 minimum focus and 4.5:1 text checks passed on retry and save in the final suite.
+- From clients/dashboard, `tsc -b`, `vite build` and `eslint src/pages/studio tests/workflows/studio.spec.ts` passed. From the repository root, `node scripts/build-docs.mjs` with marked 17.0.5 rebuilt 18 articles and bilingual search. A second build produced no tracked handbook changes.
+- Manual speech output is still unverified. Use the [English](en/testing.md) or [Arabic](ar/testing.md) procedure with a screen reader. This UI check did not rerun API, load, recovery or clean-host acceptance.

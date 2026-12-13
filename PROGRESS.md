@@ -40,3 +40,7 @@ Workflows.Tests 11 · Architecture.Tests 64 · Integration.Tests 36. Verified bo
 ## Accessibility follow-up · 01a5f01
 
 The expanded live review found and corrected bright primary buttons, weak focus outlines and a clipped desktop outline. [ST-11](docs/ACCEPTANCE.md) now has local evidence for all twelve combinations. [Results and commands](docs/TEST-EVIDENCE.md#studio-keyboard-and-contrast-review) distinguish the injected failure, keyboard automation and screenshot review from the remaining human assistive technology check.
+
+## 2026-12-14 · Preview keyboard safety
+
+At 6f5f06c, Enter inside preview adds a local row even when a draft is ready to save. The [19 passing browser checks](docs/TEST-EVIDENCE.md#studio-preview-keyboard-isolation) include explicit Save payload verification and immediate focus contrast. The regenerated handbook includes current register rules and a bilingual human screen-reader procedure. Speech verification and ST-10 remain open.
