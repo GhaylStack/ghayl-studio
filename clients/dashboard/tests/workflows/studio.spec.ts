@@ -115,3 +115,35 @@ test("Studio reader preview and scoped register omit protected values and keep c
   await expect(preview.getByRole("cell")).toHaveText(value);
   await expect(preview).not.toContainText("private-sample");
 });
+
+for (const language of ["en-US", "ar-OM"]) {
+  test("Studio loading, failure and keyboard retry to empty state " + language, async ({ page }) => {
+    const ar = language === "ar-OM";
+    await page.setViewportSize({ width: 360, height: 812 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await seedAuthedSession(page, TEST_USER);
+    await installShellMocks(page);
+    await mockJsonResponse(page, "**/api/v1/identity/permissions", ["Permissions.Workflows.Request"]);
+    await mockJsonResponse(page, "**/api/v1/workflows/definitions", [path]);
+    let restored = false;
+    let release!: () => void;
+    const hold = new Promise<void>(resolve => { release = resolve; });
+    await page.route("**/api/v1/workflows/studio*", async route => {
+      await hold;
+      if (restored) await route.fulfill({ json: [] });
+      else await route.fulfill({ status: 503, json: { title: "Unavailable" } });
+    });
+    await page.goto("/studio?culture=" + language);
+    try {
+      await expect(page.getByText(ar ? "جارٍ التحميل…" : "Loading…", { exact: true }).first()).toBeVisible();
+    } finally {
+      release();
+    }
+    const retry = page.getByRole("button", { name: ar ? "إعادة المحاولة" : "Retry", exact: true });
+    await expect(retry).toBeVisible({ timeout: 20000 });
+    restored = true;
+    await retry.press("Enter");
+    await expect(page.getByText(ar ? "لا توجد سجلات للعرض" : "No records to show", { exact: true })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  });
+}
