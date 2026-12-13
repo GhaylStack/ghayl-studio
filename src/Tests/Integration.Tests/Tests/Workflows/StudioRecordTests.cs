@@ -30,7 +30,7 @@ public sealed partial class WorkflowTests
         var edit = command with { Subject = "Edited", ExpectedRevision = 1 };
         (await PostAsync(admin, "studio", edit)).ShouldBe(ids[0]);
         (await admin.PostAsJsonAsync($"{Base}/studio", edit with { Subject = "Stale" })).StatusCode.ShouldBe(HttpStatusCode.Conflict);
-        (await DetailsAsync(admin, ids[0])).History.Last().Action.ShouldBe("Edit");
+        (await DetailsAsync(admin, ids[0])).History[^1].Action.ShouldBe("Edit");
         (await admin.PostAsJsonAsync($"{Base}/requests", new CreateWorkflowRequestCommand(path, "Spoof", "GhaylStudio", "X")))
             .StatusCode.ShouldBe(HttpStatusCode.Conflict);
         (await admin.PostAsJsonAsync($"{Base}/studio", command with { SubmissionKey = Guid.NewGuid(), FormId = rows!.Single().Id,
