@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import type { Definition } from "@/api/workflows";
@@ -13,7 +13,7 @@ import { StudioSummary } from "./details";
 
 import { Designer } from "./designer";
 import "./studio.css";
-import { Grid, Inputs, selectStyle } from "./renderer";
+import { Grid, Inputs, Preview, selectStyle } from "./renderer";
 import { fieldId, bind, blank, type Values, type Intake, type StudioField } from "./model";
 
 function matches(row: Intake, search: string) {
@@ -39,6 +39,8 @@ export function StudioPage() {
 
 function Workspace({ canBuild, operate }: { canBuild: boolean; operate: boolean }) {
   const { t, i18n } = useTranslation("workflows");
+  const draftFormId = useId();
+  const registerTitleId = useId();
   const navigate = useNavigate();
   const paths = useWorkflow<Definition[]>("definitions");
   const rows = useWorkflow<Intake[]>("studio");
@@ -95,34 +97,37 @@ function Workspace({ canBuild, operate }: { canBuild: boolean; operate: boolean 
         {history.filter(h => h.id !== form.id).map(h => <Button key={h.id} variant="outline"
           onClick={() => select("", form, h.fields)}>{t("productRestore")} · {h.edition}</Button>)}
       </div>}
-      {operate && (form || (!formId && canBuild)) && <form key={key} className="grid min-w-0 gap-4 sm:grid-cols-2" onSubmit={event => {
-        event.preventDefault();
-        const data = new FormData(event.currentTarget);
-        const body = { submissionKey: draft?.draftKey ?? key, expectedRevision: draft?.request.revision, subject, versionId: data.get("versionId"), previousId: previous?.id ?? null,
-          formId: form?.id ?? null, fields: form ? bind(form.fields, values).map(({ shown, ...f }) => ({ ...f, value: shown ? f.value : null })) : fields };
-        write.mutate({ path: "studio", body }, { onSuccess: id => navigate("/workflows/requests/" + id) });
-      }}>
-        {form ? <Inputs fields={form.fields} values={values} change={setValues} ar={ar}
-          rows={rows.data.filter(r => r.request.unitId === form.request.unitId)} /> : <>
-          {base && <div className="sm:col-span-2"><h2>{t("productPrevious")} · {base.edition}</h2><StudioSummary row={base} /></div>}
-          <Designer fields={fields} update={setFields} forms={forms} base={base} />
-        </>}
-        <label>{t("subject")}<Input name="subject" value={subject} onChange={e => setSubject(e.target.value)} required dir="auto" maxLength={240} /></label>
-        <label>{t("definitions")}<select className={selectStyle} name="versionId" required defaultValue={draft?.request.versionId ?? ""}>
+      {operate && (form || (!formId && canBuild)) && <div key={key} className="grid min-w-0 gap-4 sm:grid-cols-2">
+        <form id={draftFormId} className="grid min-w-0 gap-4 sm:col-span-2 sm:grid-cols-2" onSubmit={event => {
+          event.preventDefault();
+          const data = new FormData(event.currentTarget);
+          const body = { submissionKey: draft?.draftKey ?? key, expectedRevision: draft?.request.revision, subject, versionId: data.get("versionId"), previousId: previous?.id ?? null,
+            formId: form?.id ?? null, fields: form ? bind(form.fields, values).map(({ shown, ...f }) => ({ ...f, value: shown ? f.value : null })) : fields };
+          write.mutate({ path: "studio", body }, { onSuccess: id => navigate("/workflows/requests/" + id) });
+        }}>
+          {form ? <Inputs fields={form.fields} values={values} change={setValues} ar={ar}
+            rows={rows.data.filter(r => r.request.unitId === form.request.unitId)} /> : <>
+            {base && <div className="sm:col-span-2"><h2>{t("productPrevious")} · {base.edition}</h2><StudioSummary row={base} /></div>}
+            <Designer fields={fields} update={setFields} forms={forms} base={base} />
+          </>}
+        </form>
+        {!form && <Preview fields={fields} />}
+        <label>{t("subject")}<Input form={draftFormId} name="subject" value={subject} onChange={e => setSubject(e.target.value)} required dir="auto" maxLength={240} /></label>
+        <label>{t("definitions")}<select className={selectStyle} form={draftFormId} name="versionId" required defaultValue={draft?.request.versionId ?? ""}>
           <option value="">{t("productPick")}</option>
           {choices.filter(p => !draft || draft.request.versionId === p.id).map(path => <option key={path.id} value={path.id}>{path.name} · {path.version}</option>)}
         </select></label>
         <div className="space-y-2 sm:col-span-2">
           {!choices.length && <p role="status">{t("productNoPath")}</p>}
           {write.error && <div role="alert"><ErrorBand message={describe(write.error)} /></div>}
-          <Button disabled={write.isPending || !choices.length || (!form && !canBuild)}>{t("productSave")}</Button>
+          <Button type="submit" form={draftFormId} disabled={write.isPending || !choices.length || (!form && !canBuild)}>{t("productSave")}</Button>
         </div>
-      </form>}
+      </div>}
     </EntityListCard>
     {form && <EntityListCard className="min-w-0 space-y-3 p-4">
-      <h2>{t("productRegister")} · {form.request.subject}</h2>
+      <h2 id={registerTitleId}>{t("productRegister")} · {form.request.subject}</h2>
       <label className="block">{t("productSearch")}<Input type="search" value={query} onChange={e => setQuery(e.target.value)} /></label>
-      <Grid fields={form.fields.filter(f => !f.hideFromRegister)} records={entries.map(r => r.fields)} ar={ar} />
+      <Grid titleId={registerTitleId} fields={form.fields.filter(f => !f.hideFromRegister)} records={entries.map(r => r.fields)} ar={ar} />
       {!entries.length && <p role="status">{t("empty")}</p>}
     </EntityListCard>}
     {operate && <EntityListCard className="space-y-3 p-4">

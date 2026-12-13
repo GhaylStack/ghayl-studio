@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { fieldId, blank, option, type StudioField, type Intake } from "./model";
-import { Preview, selectStyle } from "./renderer";
+import { selectStyle } from "./renderer";
 
 export function Designer({ fields, update, forms, base }: {
   fields: StudioField[]; update: (fields: StudioField[]) => void; forms: Intake[]; base?: Intake;
@@ -70,6 +70,5 @@ export function Designer({ fields, update, forms, base }: {
     })}
     <Button type="button" disabled={fields.length >= 12} variant="outline"
       onClick={() => update([...fields, { ...blank(), required: !base }])}>{t("productMore")}</Button>
-    <Preview fields={fields} />
   </div>;
 }

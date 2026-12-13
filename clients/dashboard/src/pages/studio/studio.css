@@ -12,3 +12,8 @@
 .studio-workspace :is(input, select, a, button) {
   scroll-margin-block: 1rem;
 }
+
+/* Show the keyboard outline immediately, even during a button transition. */
+.studio-workspace [data-slot="button"]:focus-visible {
+  transition: none;
+}

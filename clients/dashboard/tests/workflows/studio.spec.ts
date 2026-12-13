@@ -39,13 +39,22 @@ for (const language of ["ar-OM", "en-US"]) {
           if (request.method() === "POST" && request.url().includes("/workflows/")) writes.push(request.url());
         });
         await page.goto("/studio?culture=" + language);
+        const preview = page.getByRole("region", { name: ar ? /معاينة/ : /Preview/ });
+        await expect(preview.getByRole("textbox")).toHaveAccessibleName(ar ? /الحقل 1/ : /Field 1/);
+        const table = preview.getByRole("table", { name: ar ? /معاينة/ : /Preview/ });
+        await expect(table).toHaveAttribute("lang", ar ? "ar" : "en");
         const editor = page.locator("fieldset").first();
         await editor.locator("input[dir=ltr]").fill("Equipment identification number");
         await editor.locator("input[dir=rtl]").fill("الرقم التعريفي للمعدات في موقع العمل");
         await expect(page.locator("html")).toHaveAttribute("dir", ar ? "rtl" : "ltr");
         expect(await page.locator("html").evaluate(el => el.classList.contains("dark"))).toBe(theme === "dark");
-        const preview = page.locator("form section").last();
-        await preview.locator("input").fill("00017");
+        await page.locator("input[name=subject]").fill("Equipment");
+        await page.locator("select[name=versionId]").selectOption(id);
+        const sample = preview.getByRole("textbox");
+        await sample.fill("00016");
+        await sample.press("Enter");
+        await expect(preview.getByRole("cell", { name: "00016" })).toBeVisible();
+        await sample.fill("00017");
         await page.keyboard.press("Tab");
         const add = preview.getByRole("button", { name: ar ? "إضافة صف تجريبي" : "Add sample row" });
         await expect(add).toBeFocused();
@@ -55,8 +64,19 @@ for (const language of ["ar-OM", "en-US"]) {
         await expect(preview.locator("input")).toHaveCount(0);
         await preview.getByRole("button", { name: ar ? "English" : "العربية" }).click();
         await expect(preview.getByRole("columnheader")).toHaveText(ar ? "Equipment identification number" : "الرقم التعريفي للمعدات في موقع العمل");
+        await expect(table).toHaveAttribute("lang", ar ? "en" : "ar");
+        await expect(preview.getByRole("status")).toContainText(ar ? "قارئ" : "Reader");
+        await expect(preview.getByRole("status")).toContainText(ar ? "عدد الصفوف التجريبية · 2" : "Sample rows · 2");
         expect(writes).toEqual([]);
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBeTruthy();
+        await page.route("**/api/v1/workflows/studio", route => route.fulfill({ status: 409, json: { title: "Conflict" } }));
+        const saved = page.waitForRequest(request => request.method() === "POST" && request.url().endsWith("/workflows/studio"));
+        await page.getByRole("button", { name: ar ? "حفظ المسودة" : "Save draft" }).press("Enter");
+        expect((await saved).postDataJSON()).toMatchObject({
+          subject: "Equipment", versionId: id, formId: null,
+          fields: [{ english: "Equipment identification number", value: null }],
+        });
+        expect(writes).toHaveLength(1);
       });
     }
   }
@@ -96,6 +116,7 @@ test("Studio reader preview and scoped register omit protected values and keep c
   await page.goto("/studio?culture=en-US");
   const select = page.getByRole("combobox", { name: "Approved form" });
   await select.selectOption(id);
+  await expect(page.getByRole("table", { name: /Approved register/ })).toBeVisible();
   await expect(page.locator("select[name=versionId] option")).toHaveCount(2);
   await expect(page.getByRole("cell")).toHaveText(value);
   await expect(page.locator("td b")).toHaveCount(0);

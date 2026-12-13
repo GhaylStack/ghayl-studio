@@ -98,6 +98,8 @@
   "productReader": "قارئ",
   "productOperator": "مدخل بيانات",
   "productSample": "إضافة صف تجريبي",
+  "productFieldNumber": "الحقل {{number}}",
+  "productSampleRows": "عدد الصفوف التجريبية · {{number}}",
   "productSamples": "معاينة فقط · لن تُحفظ البيانات",
   "productReference": "سجل مرتبط",
   "productPrevious": "الإصدار المنشور",

@@ -98,6 +98,8 @@
   "productReader": "Reader",
   "productOperator": "Operator",
   "productSample": "Add sample row",
+  "productFieldNumber": "Field {{number}}",
+  "productSampleRows": "Sample rows · {{number}}",
   "productSamples": "Preview only · never saved",
   "productReference": "Related record",
   "productPrevious": "Current publication",

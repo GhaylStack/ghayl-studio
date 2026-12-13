@@ -46,7 +46,7 @@ for (const lang of ["en", "ar"]) {
   const title = rtl ? meta.arabic_name : meta.name;
   const section = row => row[rtl ? 1 : 0];
   const pages = slugs.map(slug => {
-    const raw = read(`docs/${lang}/${slug}.md`).trim();
+    const raw = read(`docs/${lang}/${slug}.md`).replace(/\r\n?/g, "\n").trim();
     if (!raw.startsWith("# ")) throw Error("Missing page title in " + slug);
     const heading = slug === "product" ? (rtl ? "دليل الاستخدام" : "User guide") : raw.split("\n")[0].slice(2).trim();
     const headings = [];
