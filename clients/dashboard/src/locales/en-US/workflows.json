@@ -84,6 +84,7 @@
   "productPreview": "Preview",
   "productNote": "Approval shares field labels and the form title with requesters in the same unit.",
   "productChoice": "Choice",
+  "productHideFromRegister": "Hide value from shared register",
   "productRequired": "Required",
   "productOptional": "Optional",
   "productEarlier": "Move up",

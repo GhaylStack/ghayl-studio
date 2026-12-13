@@ -61,6 +61,6 @@ export function Preview({ fields }: { fields: StudioField[] }) {
       <Inputs fields={fields} values={values} change={setValues} rows={[]} ar={ar} preview />
       <Button type="button" variant="secondary" onClick={() => { setSamples([bind(fields, values), ...samples.slice(0, 9)]); setValues(new Map()); }}>{t("productSample")}</Button>
     </>}
-    <Grid fields={fields} records={samples} ar={ar} />
+    <Grid fields={reader ? fields.filter(f => !f.hideFromRegister) : fields} records={samples} ar={ar} />
   </section>;
 }

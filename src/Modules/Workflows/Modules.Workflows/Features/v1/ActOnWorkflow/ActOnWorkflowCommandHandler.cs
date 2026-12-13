@@ -24,6 +24,7 @@ public sealed class ActOnWorkflowCommandHandler(WorkflowWriter writer) : IComman
                 if (request.Revision != command.ExpectedRevision) throw WorkflowWriter.Conflict();
                 if (command.Action == "Submit" && request.Status is "Draft" or "Returned")
                 {
+                    if (request.SourceType == "GhaylStudio" && !version.Active) throw WorkflowWriter.Conflict();
                     request.Step = 0;
                     writer.Record(request, "Submit", "Submitted", command.Comment);
                     writer.Record(request, "Queue", "Pending");
@@ -52,7 +53,7 @@ public sealed class ActOnWorkflowCommandHandler(WorkflowWriter writer) : IComman
                 {
                     var intake = await db.Intakes.SingleAsync(i => i.RequestId == request.Id && i.TenantId == request.TenantId,
                         cancellationToken).ConfigureAwait(false);
-                    await CreateIntake.StudioPublication.ValidateAsync(writer, intake, request.UnitId, cancellationToken)
+                    await CreateIntake.StudioPublication.ValidateAsync(writer, intake, version, cancellationToken)
                         .ConfigureAwait(false);
                 }
                 writer.Record(request, command.Action, status, command.Comment, authority);

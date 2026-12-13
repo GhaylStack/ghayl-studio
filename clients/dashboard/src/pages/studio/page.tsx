@@ -61,7 +61,7 @@ function Workspace({ canBuild, operate }: { canBuild: boolean; operate: boolean 
   const forms = published.data.filter(f => !published.data?.some(next => next.previousId === f.id));
   const form = forms.find(r => r.id === formId);
   const base = previous && !previous.formId ? previous : undefined;
-  const choices = paths.data.filter(path => path.active && (form ? path.unitId === form.request.unitId :
+  const choices = paths.data.filter(path => path.active && (form ? path.unitId === form.request.unitId && path.id === form.request.versionId :
     path.preventSelfApproval && (!base || base.request.unitId === path.unitId)));
   const filtered = rows.data.filter(row => matches(row, search));
   const history = published.data.filter(r => r.collectionId === form?.collectionId);
@@ -121,7 +121,7 @@ function Workspace({ canBuild, operate }: { canBuild: boolean; operate: boolean 
     {form && <EntityListCard className="min-w-0 space-y-3 p-4">
       <h2>{t("productRegister")} · {form.request.subject}</h2>
       <label className="block">{t("productSearch")}<Input type="search" value={query} onChange={e => setQuery(e.target.value)} /></label>
-      <Grid fields={form.fields} records={entries.map(r => r.fields)} ar={ar} />
+      <Grid fields={form.fields.filter(f => !f.hideFromRegister)} records={entries.map(r => r.fields)} ar={ar} />
       {!entries.length && <p role="status">{t("empty")}</p>}
     </EntityListCard>}
     {operate && <EntityListCard className="space-y-3 p-4">

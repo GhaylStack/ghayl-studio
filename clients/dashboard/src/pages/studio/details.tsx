@@ -12,6 +12,7 @@ export function StudioSummary({ row }: { row: Intake }) {
       <dd><bdi>{row.formId ? display(field, ar) : <>
         {t(field.kind === "date" ? "productDate" : field.kind === "choice" ? "productChoice" :
           field.kind === "reference" ? "productReference" : "productText")} · {t(field.required ? "productRequired" : "productOptional")}
+        {field.hideFromRegister && <span> · {t("productHideFromRegister")}</span>}
         {field.choices?.map(c => <span key={c.key}> · {c.english} / {c.arabic}</span>)}
         {field.whenField && <span> · {t("productWhen")} {row.fields.find(f => fieldId(f) === field.whenField)?.choices?.find(c => c.key === field.whenValue)?.[ar ? "arabic" : "english"]}</span>}
       </>}</bdi></dd>

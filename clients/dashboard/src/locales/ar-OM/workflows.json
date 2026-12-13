@@ -84,6 +84,7 @@
   "productPreview": "معاينة",
   "productNote": "تتيح الموافقة لمقدّمي الطلبات في الوحدة نفسها الاطلاع على عنوان النموذج وتسميات الحقول.",
   "productChoice": "اختيار",
+  "productHideFromRegister": "إخفاء القيمة من السجل المشترك",
   "productRequired": "إلزامي",
   "productOptional": "اختياري",
   "productEarlier": "نقل لأعلى",

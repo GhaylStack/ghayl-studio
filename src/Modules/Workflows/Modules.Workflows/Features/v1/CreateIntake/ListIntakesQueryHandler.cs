@@ -33,38 +33,38 @@ public sealed class ListIntakesQueryHandler(WorkflowsDbContext db, WorkflowAcces
 
         if (!query.RequestId.HasValue)
         {
-            if (!await access.ActiveUserAsync(access.Actor, cancellationToken).ConfigureAwait(false)) return [];
-            var units = new HashSet<Guid>();
-            foreach (string permission in new[] { P.Request, P.ReadStudio })
-            {
-                if (!query.Published && permission != (query.Register ? P.ReadStudio : P.Request)) continue;
-                if (!await permissions.HasPermissionAsync(access.Actor.ToString(), permission, cancellationToken).ConfigureAwait(false))
-                    continue;
-                var granted = await organizations.ListActiveUnitsAsync(permission, cancellationToken).ConfigureAwait(false);
-                units.UnionWith(granted.Select(u => u.Id));
-            }
+            var units = await VisibleUnitsAsync().ConfigureAwait(false);
             if (units.Count == 0) return [];
             var ids = units.ToArray();
             rows = rows.Where(x => ids.Contains(x.Request.UnitId));
             if (query.Before is Guid cursor) rows = rows.Where(x => x.Request.Id.CompareTo(cursor) < 0);
         }
-        var result = new List<IntakeDto>();
-        var scopes = new Dictionary<Guid, bool>();
-        foreach (var row in await rows.OrderByDescending(x => x.Request.Id).Take(100)
-            .ToListAsync(cancellationToken).ConfigureAwait(false))
+        var page = rows.OrderByDescending(x => x.Request.Id).Take(100);
+        if (!query.RequestId.HasValue && (query.Published || query.Register))
         {
-            if ((query.Published || query.Register) && !query.RequestId.HasValue)
+            // Do not materialize submission keys, audit metadata or requester identities for shared pages.
+            var shared = await page.Select(x => new
             {
-                var unit = row.Request.UnitId;
-                if (!scopes.TryGetValue(unit, out bool allowed))
-                {
-                    allowed = await access.HasAsync(access.Actor, unit, P.ReadStudio, cancellationToken).ConfigureAwait(false) ||
-                        (query.Published && await access.HasAsync(access.Actor, unit, P.Request, cancellationToken).ConfigureAwait(false));
-                    scopes.Add(unit, allowed);
-                }
-                if (!allowed) continue;
-            }
-            else if (query.RequestId.HasValue && !await access.CanReadAsync(row.Request, cancellationToken).ConfigureAwait(false)) continue;
+                x.Record.Id, x.Record.FormId, x.Record.PreviousId, x.Record.CollectionId, x.Record.Edition,
+                x.Record.FieldsJson, x.Request.UnitId,
+                Summary = new WorkflowRequestDto(x.Request.Id, x.Request.VersionId, x.Request.UnitId, Guid.Empty,
+                    x.Request.Subject, x.Request.SourceType, x.Request.SourceId, x.Request.Status,
+                    x.Request.Step, x.Request.Revision)
+            }).ToListAsync(cancellationToken).ConfigureAwait(false);
+            if (shared.Count == 0) return [];
+
+            // Recheck live grants after the read, including revocations, with one query per permission
+            // rather than repeating the profile, unit and scope queries for each distinct unit.
+            var current = await VisibleUnitsAsync().ConfigureAwait(false);
+            return shared.Where(x => current.Contains(x.UnitId))
+                .Select(x => new IntakeDto(x.Id, x.Summary, x.FormId,
+                    x.FormId.HasValue ? StudioPublication.RegisterFields(x.FieldsJson) : StudioPublication.Fields(x.FieldsJson),
+                    x.PreviousId, x.CollectionId, x.Edition, null)).ToList();
+        }
+        var result = new List<IntakeDto>();
+        foreach (var row in await page.ToListAsync(cancellationToken).ConfigureAwait(false))
+        {
+            if (query.RequestId.HasValue && !await access.CanReadAsync(row.Request, cancellationToken).ConfigureAwait(false)) continue;
             if (query.Baseline && query.RequestId.HasValue)
             {
                 if (row.Record.FormId.HasValue || !row.Record.PreviousId.HasValue) throw WorkflowWriter.Missing();
@@ -78,14 +78,26 @@ public sealed class ListIntakesQueryHandler(WorkflowsDbContext db, WorkflowAcces
                     null, StudioPublication.Fields(prior.Item), prior.Item.PreviousId, prior.Item.CollectionId, prior.Item.Edition, null)];
             }
             var summary = WorkflowProjection.Request(row.Request);
-            // Publication shares labels and routing context, never the builder's identity.
-            if ((query.Published || query.Register) && !query.RequestId.HasValue)
-                summary = summary with { RequesterId = Guid.Empty };
             result.Add(new IntakeDto(row.Record.Id, summary,
                 row.Record.FormId, StudioPublication.Fields(row.Record), row.Record.PreviousId, row.Record.CollectionId, row.Record.Edition,
                 row.Request.RequesterId == access.Actor && row.Request.Status == "Draft" ? row.Record.SubmissionKey : null));
         }
         if (query.RequestId.HasValue && result.Count == 0) throw WorkflowWriter.Missing();
         return result;
+
+        async Task<HashSet<Guid>> VisibleUnitsAsync()
+        {
+            if (!await access.ActiveUserAsync(access.Actor, cancellationToken).ConfigureAwait(false)) return [];
+            var units = new HashSet<Guid>();
+            foreach (string permission in new[] { P.Request, P.ReadStudio })
+            {
+                if (!query.Published && permission != (query.Register ? P.ReadStudio : P.Request)) continue;
+                if (!await permissions.HasPermissionAsync(access.Actor.ToString(), permission, cancellationToken).ConfigureAwait(false))
+                    continue;
+                var granted = await organizations.ListActiveUnitsAsync(permission, cancellationToken).ConfigureAwait(false);
+                units.UnionWith(granted.Select(u => u.Id));
+            }
+            return units;
+        }
     }
 }

@@ -9,7 +9,18 @@ namespace GhaylStudio.Modules.Workflows.Features.v1.CreateIntake;
 // Caller holds the same tenant transaction lock as decisions and organization grant changes.
 internal static class StudioPublication
 {
-    internal static StudioField[] Fields(Intake row) => JsonSerializer.Deserialize<StudioField[]>(row.FieldsJson)!;
+    internal static StudioField[] Fields(Intake row) => Fields(row.FieldsJson);
+    internal static StudioField[] Fields(string json) => JsonSerializer.Deserialize<StudioField[]>(json)!;
+
+    // Shared registers expose approved values only. Keep the complete schema for operators,
+    // owners and authorized reviewers on their existing, separately authorized routes.
+    internal static StudioField[] RegisterFields(string json)
+    {
+        var fields = Fields(json);
+        return Array.Exists(fields, f => f.HideFromRegister)
+            ? Array.FindAll(fields, f => !f.HideFromRegister)
+            : fields;
+    }
 
     internal static bool Compatible(IReadOnlyList<StudioField> before, IReadOnlyList<StudioField> after)
     {
@@ -17,6 +28,7 @@ internal static class StudioPublication
         foreach (var old in before)
         {
             if (!remaining.Remove(old.Key ?? old.English, out var next) || next.Kind != old.Kind ||
+                next.HideFromRegister != old.HideFromRegister ||
                 next.RelatedCollection != old.RelatedCollection || next.WhenField != old.WhenField ||
                 next.WhenValue != old.WhenValue || (!old.Required && next.Required) ||
                 old.Choices?.Any(c => !next.Choices!.Any(n => n.Key == c.Key)) == true) return false;
@@ -24,8 +36,10 @@ internal static class StudioPublication
         return remaining.Values.All(f => !f.Required);
     }
 
-    internal static async Task ValidateAsync(WorkflowWriter writer, Intake row, Guid unit, CancellationToken ct)
+    internal static async Task ValidateAsync(WorkflowWriter writer, Intake row, WorkflowDefinition path, CancellationToken ct)
     {
+        if (!path.Active) throw WorkflowWriter.Conflict();
+        var unit = path.UnitId;
         var db = writer.Db;
         string tenant = writer.Access.Tenant;
         var approved = from i in db.Intakes.AsNoTracking()
@@ -41,7 +55,9 @@ internal static class StudioPublication
         {
             var schema = await approved.SingleOrDefaultAsync(i => i.Id == form && i.FormId == null, ct)
                 .ConfigureAwait(false) ?? throw WorkflowWriter.Missing();
-            if (await approved.AnyAsync(i => i.PreviousId == form, ct).ConfigureAwait(false) ||
+            if (!await db.Requests.AnyAsync(r => r.TenantId == tenant && r.Id == schema.RequestId &&
+                    r.VersionId == path.Id, ct).ConfigureAwait(false) ||
+                await approved.AnyAsync(i => i.PreviousId == form, ct).ConfigureAwait(false) ||
                 JsonSerializer.Serialize(Fields(schema)) != JsonSerializer.Serialize(fields.Select(f => f with { Value = null })))
                 throw WorkflowWriter.Conflict();
             row.CollectionId = schema.CollectionId;

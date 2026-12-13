@@ -4,6 +4,7 @@ export type Option = { english: string; arabic: string; key: string };
 export type StudioField = {
   english: string; arabic: string; kind: string; value: string | null;
   key: string | null; required: boolean; choices?: Option[] | null;
+  hideFromRegister?: boolean;
   whenField?: string | null; whenValue?: string | null; relatedCollection?: string | null;
 };
 export const fieldId = (f: StudioField) => f.key ?? f.english;

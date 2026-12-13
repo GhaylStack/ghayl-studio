@@ -49,7 +49,7 @@ export function Designer({ fields, update, forms, base }: {
         {controls.length > 0 && <label>{t("productWhen")}
           <select className={selectStyle} disabled={!!old} value={field.whenValue ?? ""} onChange={e => {
             const parent = controls.find(f => f.choices?.some(c => c.key === e.target.value));
-            change(i, { whenField: parent ? fieldId(parent) : null, whenValue: e.target.value || null });
+            change(i, { hideFromRegister: !!parent?.hideFromRegister || !!field.hideFromRegister, whenField: parent ? fieldId(parent) : null, whenValue: e.target.value || null });
           }}>
             <option value="">{t("productAlways")}</option>
             {controls.flatMap(f => f.choices?.map(c => <option key={c.key} value={c.key}>{f[lang]} · {c[lang]}</option>))}
@@ -58,6 +58,9 @@ export function Designer({ fields, update, forms, base }: {
         <div className="flex flex-wrap items-center gap-3 md:col-span-3">
           <label><input type="checkbox" checked={field.required} disabled={!!base && !old?.required}
             onChange={e => change(i, { required: e.target.checked })} /> {t("productRequired")}</label>
+          <label><input type="checkbox" checked={!!field.hideFromRegister}
+            disabled={!!old || (dependencies && !field.hideFromRegister) || controls.some(f => fieldId(f) === field.whenField && f.hideFromRegister)}
+            onChange={e => change(i, { hideFromRegister: e.target.checked })} /> {t("productHideFromRegister")}</label>
           {i > 0 && <Button type="button" variant="outline" disabled={field.whenField === fieldId(fields[i - 1])}
             onClick={() => { const copy = [...fields]; copy.splice(i - 1, 2, field, fields[i - 1]); update(copy); }}>{t("productEarlier")}</Button>}
           {!old && !dependencies && fields.length > 1 && <Button type="button" variant="outline"

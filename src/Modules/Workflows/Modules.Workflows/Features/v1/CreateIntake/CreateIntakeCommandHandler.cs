@@ -36,7 +36,7 @@ public sealed class CreateIntakeCommandHandler(WorkflowWriter writer) : ICommand
                 if (command.ExpectedRevision != existing.Revision || existing.Status != "Draft" || !path.Active)
                     throw WorkflowWriter.Conflict();
                 previous.FieldsJson = updated;
-                await StudioPublication.ValidateAsync(writer, previous, path.UnitId, ct).ConfigureAwait(false);
+                await StudioPublication.ValidateAsync(writer, previous, path, ct).ConfigureAwait(false);
                 existing.Subject = command.Subject.Trim();
                 writer.Record(existing, "Edit", "Draft");
                 return existing.Id;
@@ -56,7 +56,7 @@ public sealed class CreateIntakeCommandHandler(WorkflowWriter writer) : ICommand
             };
             record.CollectionId = record.Id;
             record.Edition = 1;
-            await StudioPublication.ValidateAsync(writer, record, path.UnitId, ct).ConfigureAwait(false);
+            await StudioPublication.ValidateAsync(writer, record, path, ct).ConfigureAwait(false);
             request.SourceId = record.Id.ToString();
             db.Requests.Add(request);
             db.Intakes.Add(record);

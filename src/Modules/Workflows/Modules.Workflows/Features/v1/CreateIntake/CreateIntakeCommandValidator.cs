@@ -46,6 +46,7 @@ public sealed class CreateIntakeCommandValidator : AbstractValidator<CreateIntak
             if (f.WhenField != null)
             {
                 if (!seen.TryGetValue(f.WhenField, out var source) ||
+                    (source.HideFromRegister && !f.HideFromRegister) ||
                     source.Choices?.Any(c => c.Key == f.WhenValue) != true) return false;
                 visible = source.Value == f.WhenValue;
             }
