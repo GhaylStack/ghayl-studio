@@ -9,7 +9,7 @@ public sealed class CreateIntakeCommandValidator : AbstractValidator<CreateIntak
     {
         RuleFor(x => x.VersionId).NotEmpty();
         RuleFor(x => x.SubmissionKey).NotEmpty();
-        RuleFor(x => x.Subject).NotEmpty().MaximumLength(240);
+        RuleFor(x => x.Subject).NotEmpty().MaximumLength(240).Must(value => value?.Contains('\0', StringComparison.Ordinal) != true);
         RuleFor(x => x.FormId).NotEqual(Guid.Empty);
         RuleFor(x => x).Must(ValidFields);
     }
