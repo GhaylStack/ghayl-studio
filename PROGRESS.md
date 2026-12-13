@@ -22,3 +22,9 @@ Next run on a clean Windows host with Linux containers and trusted Docker packag
 ## Windows checkpoint · ce44a1d
 
 Release build, 11/11 unit, 64/64 architecture, 4/4 product HTTP and 106/106 additional HTTP tests passed. Chromium mocked suite, 16 passed. Connected login passed in both languages. See [test evidence](docs/TEST-EVIDENCE.md). Resume with clean Windows startup, data-preserving recovery, paired off-host recovery and remaining scope scenarios. Keep the draft open.
+
+## Windows acceptance cycle 3
+
+- 5d7296c batches authorization checks, removes private columns from shared pages, protects internal field values and pins entries to the active approved path.
+- 1e0d858 and aff38ef add HTTP reference boundaries, browser regression, load replay and bilingual instructions. [Acceptance](docs/ACCEPTANCE.md) tracks each launch criterion. [Results](docs/QA-CYCLE-3.md) include 1,500 validated reads, p95 140.06 ms, 12 live role journeys, restart and recovery.
+- Manual accessibility review and clean-host/off-host recovery remain open. Retain the earlier Linux workload result for comparison. No merge, deployment or stable publication.

@@ -23,7 +23,7 @@ Private review only. The coordinator owns release, distribution and deployment. 
 - [ ] Reproduce a clean Aspire startup with the serviced Dockerfiles and trusted package sources on Linux and Windows.
 - [ ] Exercise role-based journeys against live clients and services, including authorized corrections, expired sessions, attachment access and denial across tenants.
 - [ ] Verify keyboard-only use, focus visibility, contrast, reduced motion and mixed direction with a screen reader. Browser simulation alone cannot close this gate.
-- [ ] Load test on representative data. Proposed acceptance at 20 concurrent users for 10 minutes is p95 under 500 ms for a scoped page and zero unexpected errors. Validate separately from a single-user smoke test.
+- [x] [Windows scoped register load](docs/QA-CYCLE-3.md) passed for 20 concurrent readers over 10 minutes. 1,500/1,500 validated, p95 140.06 ms, zero unexpected errors. The separate Linux investigation remains open.
 - [ ] Rehearse per-tenant restore including attachment objects and a stopped database readiness failure. Retain restricted evidence of counts and audit integrity.
 - [ ] Complete dependency, redistribution and operations review, including base images. No public artifacts, tags or deployments from this branch.
 
@@ -34,3 +34,9 @@ Private review only. The coordinator owns release, distribution and deployment. 
 
 - [x] Release build, both clients, scoped tests, authenticated bilingual smoke and isolated database inventory restore. [Evidence](docs/TEST-EVIDENCE.md)
 - [ ] Confirm clean-host startup, full P0/P1 journeys, production recovery, off-host recovery, accessibility, performance and CI at the final candidate.
+
+## Cycle 3 · [criterion-level acceptance](docs/ACCEPTANCE.md)
+
+- [x] Live independent review, restart and correction, 12 language/width/theme combinations, two independent template publications and sampled contrast.
+- [x] Restore a logical backup to a second network-isolated PostgreSQL container on the same host and compare records and workflow decisions per tenant.
+- [ ] Validate clean hosts, off-host data and object recovery, manual assistive technology and focus traversal, and the final candidate in hosted CI. Repeat the original Linux load conditions and investigate cancellation noise if it recurs.
