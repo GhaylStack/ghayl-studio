@@ -14,6 +14,7 @@ const scopeChoices = [
   ["Permissions.Organizations.ManageHierarchy", "hierarchy"],
   ["Permissions.Organizations.ManageMembers", "members"],
   ["Permissions.Workflows.ManageDefinitions", "scopeManageDefinitions"],
+  ["Permissions.Workflows.ReadStudio", "scopeReadStudio"],
   ["Permissions.Workflows.Request", "scopeRequest"],
   ["Permissions.Workflows.Approve", "scopeApprove"],
   ["Permissions.Tickets.View", "scopeTicketView"],

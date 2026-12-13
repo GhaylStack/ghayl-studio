@@ -71,5 +71,6 @@
   "unit": "الوحدة",
   "modified": "التغيير",
   "scopeTicketView": "عرض التذاكر ضمن النطاق",
-  "scopeTicketRespond": "الاستجابة للتذاكر ضمن النطاق"
+  "scopeTicketRespond": "الاستجابة للتذاكر ضمن النطاق",
+  "scopeReadStudio": "قراءة سجلات ستوديو المعتمدة"
 }

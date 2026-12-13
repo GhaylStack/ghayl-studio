@@ -11,96 +11,139 @@ import { describe } from "@/lib/list-helpers";
 import { useWorkflow, useWorkflowWrite } from "@/pages/workflows/hooks";
 import { StudioSummary, type Intake, type StudioField } from "./details";
 
-const selectStyle = "block w-full rounded-md border bg-background p-2 text-foreground";
+import { Designer, blank } from "./designer";
+import { bind, Grid, Inputs, selectStyle, type Values } from "./renderer";
+import { fieldId } from "./details";
+
+function matches(row: Intake, search: string) {
+  return [row.request.subject, row.id, ...row.fields.flatMap(f => [f.arabic, f.english, f.value,
+    ...f.choices?.filter(c => c.key === f.value).flatMap(c => [c.english, c.arabic]) ?? []])]
+    .join(" ").toLowerCase().includes(search.trim().toLowerCase());
+}
+
+function template(fields: StudioField[]) {
+  const ids = new Map(fields.map(f => [fieldId(f), crypto.randomUUID()]));
+  return fields.map(f => ({ ...f, key: ids.get(fieldId(f))!, whenField: f.whenField ? ids.get(f.whenField) : null }));
+}
 
 export function StudioPage() {
   const { user, permissionsHydrated } = useAuth();
   const { t } = useTranslation("workflows");
   if (!permissionsHydrated) return <p role="status">{t("loading")}</p>;
-  if (!user?.permissions.includes("Permissions.Workflows.Request")) return <ErrorBand message={t("forbidden")} />;
-  return <Workspace key={JSON.stringify([user.tenant, user.id])} canBuild={user.permissions.includes("Permissions.Workflows.ManageDefinitions")} />;
+  const operate = !!user?.permissions.includes("Permissions.Workflows.Request");
+  if (!user || (!operate && !user.permissions.includes("Permissions.Workflows.ReadStudio"))) return <ErrorBand message={t("forbidden")} />;
+  return <Workspace key={JSON.stringify([user.tenant, user.id, user.permissions])} operate={operate}
+    canBuild={operate && user.permissions.includes("Permissions.Workflows.ManageDefinitions")} />;
 }
 
-function Workspace({ canBuild }: { canBuild: boolean }) {
+function Workspace({ canBuild, operate }: { canBuild: boolean; operate: boolean }) {
   const { t, i18n } = useTranslation("workflows");
   const navigate = useNavigate();
   const paths = useWorkflow<Definition[]>("definitions");
   const rows = useWorkflow<Intake[]>("studio");
+  const published = useWorkflow<Intake[]>("studio?published=true");
+  const register = useWorkflow<Intake[]>("studio?register=true");
   const write = useWorkflowWrite();
   const [search, setSearch] = useState("");
-  const [key] = useState(() => crypto.randomUUID());
-  const published = useWorkflow<Intake[]>("studio?published=true");
+  const [query, setQuery] = useState("");
+  const [key, setKey] = useState(() => crypto.randomUUID());
   const [formId, setFormId] = useState("");
-  const [fields, setFields] = useState<StudioField[]>([{ english: "", arabic: "", kind: "text", value: null }]);
-  const form = published.data?.find(r => r.id === formId);
+  const [draft, setDraft] = useState<Intake>();
+  const [subject, setSubject] = useState("");
+  const [previous, setPrevious] = useState<Intake>();
+  const [values, setValues] = useState<Values>(new Map());
+  const [fields, setFields] = useState<StudioField[]>(() => [blank()]);
   const ar = i18n.language.startsWith("ar");
-  const change = (i: number, patch: Partial<StudioField>) => setFields(old => old.map((field, index) =>
-    i === index ? { ...field, ...patch } : field));
-  const error = rows.error || paths.error || published.error;
+  const error = rows.error || paths.error || published.error || register.error;
   if (error) return <div><ErrorBand message={describe(error)} />
-    <Button onClick={() => { void rows.refetch(); void paths.refetch(); void published.refetch(); }}>{t("productRetry")}</Button></div>;
-  if (!rows.data || !paths.data || !published.data) return <p role="status">{t("loading")}</p>;
-  const choices = paths.data.filter(path => path.active && (form ? path.unitId === form.request.unitId : path.preventSelfApproval));
-  const filtered = rows.data.filter(row => [row.request.subject, row.id, ...row.fields.flatMap(f => [f.arabic, f.english, f.value])]
-    .join(" ").toLowerCase().includes(search.trim().toLowerCase()));
-  return <div className="space-y-5">
+    <Button onClick={() => { void rows.refetch(); void paths.refetch(); void published.refetch(); void register.refetch(); }}>{t("productRetry")}</Button></div>;
+  if (!rows.data || !paths.data || !published.data || !register.data) return <p role="status">{t("loading")}</p>;
+  const forms = published.data.filter(f => !published.data?.some(next => next.previousId === f.id));
+  const form = forms.find(r => r.id === formId);
+  const base = previous && !previous.formId ? previous : undefined;
+  const choices = paths.data.filter(path => path.active && (form ? path.unitId === form.request.unitId :
+    path.preventSelfApproval && (!base || base.request.unitId === path.unitId)));
+  const filtered = rows.data.filter(row => matches(row, search));
+  const history = published.data.filter(r => r.collectionId === form?.collectionId);
+  const entries = register.data.filter(r => r.collectionId === form?.collectionId && matches(r, query));
+
+  function select(id: string, parent?: Intake, design?: StudioField[]) {
+    setDraft(undefined);
+    setKey(crypto.randomUUID());
+    setFormId(id);
+    setSubject(parent?.request.subject ?? "");
+    setPrevious(parent);
+    setFields(design ?? [blank()]);
+    setValues(new Map(parent?.formId ? parent.fields.map(f => [fieldId(f), f.value ?? ""]) : []));
+    setQuery("");
+    write.reset();
+  }
+  return <div className="min-w-0 space-y-5">
     <EntityPageHeader title={t("productName")} icon={workflowIcons.requests} />
-    <EntityListCard className="space-y-4 p-4">
-      <p className="text-sm text-muted-foreground">{t("productHelp")}</p>
-      <form className="grid gap-4 sm:grid-cols-2" onSubmit={event => {
+    <EntityListCard className="min-w-0 space-y-4 p-4">
+      {operate && <p className="text-sm text-muted-foreground">{t("productHelp")}</p>}
+      <label className="block">{t("productForm")}
+        <select className={selectStyle} value={formId} onChange={e => select(e.target.value)}>
+          <option value="">{t(canBuild ? "productBuilder" : "productPick")}</option>
+          {forms.map(row => <option key={row.id} value={row.id}>{row.request.subject} · {row.edition}</option>)}
+        </select>
+      </label>
+      {form && canBuild && <div className="flex flex-wrap gap-2">
+        <Button variant="outline" onClick={() => select("", form, form.fields)}>{t("productEdit")}</Button>
+        <Button variant="outline" onClick={() => select("", undefined, template(form.fields))}>{t("productTemplate")}</Button>
+        {history.filter(h => h.id !== form.id).map(h => <Button key={h.id} variant="outline"
+          onClick={() => select("", form, h.fields)}>{t("productRestore")} · {h.edition}</Button>)}
+      </div>}
+      {operate && (form || (!formId && canBuild)) && <form key={key} className="grid min-w-0 gap-4 sm:grid-cols-2" onSubmit={event => {
         event.preventDefault();
         const data = new FormData(event.currentTarget);
-        const body = { submissionKey: key, subject: data.get("subject"), versionId: data.get("versionId"),
-          formId: form?.id ?? null,
-          fields: form ? form.fields.map((field, i) => ({ ...field, value: data.get("value" + i) })) : fields };
+        const body = { submissionKey: draft?.draftKey ?? key, expectedRevision: draft?.request.revision, subject, versionId: data.get("versionId"), previousId: previous?.id ?? null,
+          formId: form?.id ?? null, fields: form ? bind(form.fields, values).map(({ shown, ...f }) => ({ ...f, value: shown ? f.value : null })) : fields };
         write.mutate({ path: "studio", body }, { onSuccess: id => navigate("/workflows/requests/" + id) });
       }}>
-        <label className="sm:col-span-2">{t("productForm")}
-          <select className={selectStyle} value={formId} onChange={event => setFormId(event.target.value)}>
-            <option value="">{t(canBuild ? "productBuilder" : "productPick")}</option>
-            {published.data.map(row => <option key={row.id} value={row.id}>{row.request.subject}</option>)}
-          </select>
-        </label>
-        {form ? form.fields.map((field, i) => <label key={form.id + i}>{ar ? field.arabic : field.english}
-          <Input name={"value" + i} required maxLength={300} type={field.kind} dir="auto" /></label>)
-          : canBuild && <div className="space-y-3 sm:col-span-2">
-            <p>{t("productNote")}</p>
-            {fields.map((field, i) => <fieldset key={i} className="grid gap-2 rounded-lg border p-3 md:grid-cols-3">
-              <label>{t("productEn")}<Input required maxLength={60} dir="ltr" value={field.english}
-                onChange={event => change(i, { english: event.target.value })} /></label>
-              <label>{t("productAr")}<Input required maxLength={60} dir="rtl" value={field.arabic}
-                onChange={event => change(i, { arabic: event.target.value })} /></label>
-              <label>{t("productType")}<select className={selectStyle} value={field.kind} onChange={event => change(i, { kind: event.target.value })}>
-                <option value="text">{t("productText")}</option><option value="date">{t("productDate")}</option>
-              </select></label>
-              {fields.length > 1 && <Button type="button" variant="outline" onClick={() => setFields(fields.filter((_, j) => j !== i))}>{t("productRemove")}</Button>}
-            </fieldset>)}
-            <Button type="button" disabled={fields.length >= 12} variant="outline"
-              onClick={() => setFields([...fields, { english: "", arabic: "", kind: "text", value: null }])}>{t("productMore")}</Button>
-            <h2 className="font-medium">{t("productPreview")}</h2>
-            {fields.map((field, i) => <label className="block" key={i}>{ar ? field.arabic : field.english}<Input disabled type={field.kind} /></label>)}
-          </div>}
-        
-        <label>{t("subject")}<Input name="subject" required dir="auto" maxLength={240} /></label>
-        <label>{t("definitions")}<select className={selectStyle} name="versionId" required defaultValue="">
+        {form ? <Inputs fields={form.fields} values={values} change={setValues} ar={ar}
+          rows={rows.data.filter(r => r.request.unitId === form.request.unitId)} /> : <>
+          {base && <div className="sm:col-span-2"><h2>{t("productPrevious")} · {base.edition}</h2><StudioSummary row={base} /></div>}
+          <Designer fields={fields} update={setFields} forms={forms} base={base} />
+        </>}
+        <label>{t("subject")}<Input name="subject" value={subject} onChange={e => setSubject(e.target.value)} required dir="auto" maxLength={240} /></label>
+        <label>{t("definitions")}<select className={selectStyle} name="versionId" required defaultValue={draft?.request.versionId ?? ""}>
           <option value="">{t("productPick")}</option>
-          {choices.map(path => <option key={path.id} value={path.id}>{path.name} · {path.version}</option>)}
+          {choices.filter(p => !draft || draft.request.versionId === p.id).map(path => <option key={path.id} value={path.id}>{path.name} · {path.version}</option>)}
         </select></label>
         <div className="space-y-2 sm:col-span-2">
           {!choices.length && <p role="status">{t("productNoPath")}</p>}
           {write.error && <ErrorBand message={describe(write.error)} />}
           <Button disabled={write.isPending || !choices.length || (!form && !canBuild)}>{t("productSave")}</Button>
         </div>
-      </form>
+      </form>}
     </EntityListCard>
-    <EntityListCard className="space-y-3 p-4">
+    {form && <EntityListCard className="min-w-0 space-y-3 p-4">
+      <h2>{t("productRegister")} · {form.request.subject}</h2>
+      <label className="block">{t("productSearch")}<Input type="search" value={query} onChange={e => setQuery(e.target.value)} /></label>
+      <Grid fields={form.fields} records={entries.map(r => r.fields)} ar={ar} />
+      {!entries.length && <p role="status">{t("empty")}</p>}
+    </EntityListCard>}
+    {operate && <EntityListCard className="space-y-3 p-4">
       <h2 className="font-medium">{t("productScope")}</h2>
       <label className="block">{t("productFilter")}<Input type="search" value={search} onChange={event => setSearch(event.target.value)} /></label>
       {!filtered.length && <p role="status">{t("empty")}</p>}
-      {filtered.map(row => <Link className="block space-y-1 border-t py-3" key={row.id} to={"/workflows/requests/" + row.request.id}>
+      {filtered.map(row => <div key={row.id}><Link className="block space-y-1 border-t py-3" key={row.id} to={"/workflows/requests/" + row.request.id}>
         <div className="flex flex-wrap justify-between gap-2"><strong><bdi>{row.request.subject}</bdi></strong><span>{t(row.request.status)}</span></div>
         <StudioSummary row={row} />
-      </Link>)}
-    </EntityListCard>
+      </Link>
+        {row.draftKey && (row.formId ? forms.some(f => f.id === row.formId) : canBuild) &&
+          (!row.previousId || [...published.data!, ...rows.data!].some(r => r.id === row.previousId)) &&
+          <Button variant="outline" onClick={() => {
+            select(row.formId ?? "", [...published.data!, ...rows.data!].find(r => r.id === row.previousId), row.fields);
+            setSubject(row.request.subject);
+            setDraft(row);
+            setValues(new Map(row.fields.map(f => [fieldId(f), f.value ?? ""])));
+          }}>{t("productResume")}</Button>}
+        {row.formId && row.request.status === "Approved" && forms.some(f => f.collectionId === row.collectionId) &&
+          !rows.data?.some(r => r.previousId === row.id && r.request.status === "Approved") &&
+          <Button variant="outline" onClick={() => select(forms.find(f => f.collectionId === row.collectionId)!.id, row)}>{t("productCorrect")}</Button>}
+      </div>)}
+    </EntityListCard>}
   </div>;
 }

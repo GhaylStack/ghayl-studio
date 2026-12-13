@@ -21,19 +21,27 @@ public sealed class CreateIntakeCommandHandler(WorkflowWriter writer) : ICommand
             var path = await db.Definitions.SingleOrDefaultAsync(d => d.TenantId == tenant &&
                 d.Id == command.VersionId, ct).ConfigureAwait(false) ?? throw WorkflowWriter.Missing();
             await writer.Access.RequireAsync(path.UnitId, P.Request, ct).ConfigureAwait(false);
-            var previous = await db.Intakes.AsNoTracking().SingleOrDefaultAsync(x => x.TenantId == tenant &&
+            var previous = await db.Intakes.SingleOrDefaultAsync(x => x.TenantId == tenant &&
                 x.RequesterId == actor && x.SubmissionKey == command.SubmissionKey, ct).ConfigureAwait(false);
             if (previous is not null)
             {
-                var existing = await db.Requests.AsNoTracking().SingleAsync(r => r.TenantId == tenant &&
+                var existing = await db.Requests.SingleAsync(r => r.TenantId == tenant &&
                     r.Id == previous.RequestId, ct).ConfigureAwait(false);
-                if (existing.VersionId != path.Id || existing.RequesterId != actor || existing.Subject != command.Subject.Trim() ||
-                    previous.FormId != command.FormId || previous.PreviousId != command.PreviousId ||
-                    JsonSerializer.Serialize(StudioPublication.Fields(previous)) != JsonSerializer.Serialize(command.Fields))
+                if (existing.VersionId != path.Id || existing.RequesterId != actor ||
+                    previous.FormId != command.FormId || previous.PreviousId != command.PreviousId)
                     throw WorkflowWriter.Conflict();
+                var updated = JsonSerializer.Serialize(command.Fields);
+                if (existing.Subject == command.Subject.Trim() && JsonSerializer.Serialize(StudioPublication.Fields(previous)) == updated)
+                    return existing.Id;
+                if (command.ExpectedRevision != existing.Revision || existing.Status != "Draft" || !path.Active)
+                    throw WorkflowWriter.Conflict();
+                previous.FieldsJson = updated;
+                await StudioPublication.ValidateAsync(writer, previous, path.UnitId, ct).ConfigureAwait(false);
+                existing.Subject = command.Subject.Trim();
+                writer.Record(existing, "Edit", "Draft");
                 return existing.Id;
             }
-            if (!path.Active) throw WorkflowWriter.Conflict();
+            if (!path.Active || command.ExpectedRevision.HasValue) throw WorkflowWriter.Conflict();
             if (command.FormId is null && !path.PreventSelfApproval) throw WorkflowWriter.Conflict();
             var request = new WorkflowRequest
             {

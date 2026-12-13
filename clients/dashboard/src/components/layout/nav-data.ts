@@ -92,7 +92,7 @@ export const sections: NavSection[] = [
     captionKey: "nav.workflows",
     icon: Workflow,
     items: [
-      { to: "/studio", labelKey: "nav.productStudio", icon: workflowIcons.requests, perm: "Permissions.Workflows.Request" },
+      { to: "/studio", labelKey: "nav.productStudio", icon: workflowIcons.requests, anyPerm: ["Permissions.Workflows.Request", "Permissions.Workflows.ReadStudio"] },
       { to: "/workflows/definitions", labelKey: "nav.workflowDefinitions", icon: workflowIcons.definitions, perm: "Permissions.Workflows.ManageDefinitions" },
       { to: "/workflows/requests", labelKey: "nav.workflowRequests", icon: workflowIcons.requests, perm: "Permissions.Workflows.Request" },
       { to: "/workflows/tasks", labelKey: "nav.workflowTasks", icon: workflowIcons.tasks },

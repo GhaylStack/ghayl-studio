@@ -1,3 +1,7 @@
+using Finbuckle.MultiTenant;
+using Finbuckle.MultiTenant.Abstractions;
+using GhaylStudio.Framework.Shared.Multitenancy;
+using GhaylStudio.Modules.Workflows.Data;
 using P = GhaylStudio.Modules.Workflows.Contracts.WorkflowPermissions;
 using GhaylStudio.Modules.Workflows.Contracts.v1;
 using Integration.Tests.Infrastructure;
@@ -23,6 +27,10 @@ public sealed partial class WorkflowTests
         (await admin.PostAsJsonAsync($"{Base}/studio", command with { Subject = "Another" }))
             .StatusCode.ShouldBe(HttpStatusCode.Conflict);
         admin.DefaultRequestHeaders.Remove("Idempotency-Key");
+        var edit = command with { Subject = "Edited", ExpectedRevision = 1 };
+        (await PostAsync(admin, "studio", edit)).ShouldBe(ids[0]);
+        (await admin.PostAsJsonAsync($"{Base}/studio", edit with { Subject = "Stale" })).StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        (await DetailsAsync(admin, ids[0])).History.Last().Action.ShouldBe("Edit");
         (await admin.PostAsJsonAsync($"{Base}/requests", new CreateWorkflowRequestCommand(path, "Spoof", "GhaylStudio", "X")))
             .StatusCode.ShouldBe(HttpStatusCode.Conflict);
         (await admin.PostAsJsonAsync($"{Base}/studio", command with { SubmissionKey = Guid.NewGuid(), FormId = rows!.Single().Id,
@@ -105,5 +113,44 @@ public sealed partial class WorkflowTests
         (await admin.PostAsJsonAsync($"{Base}/studio", entry with { SubmissionKey = Guid.NewGuid() }))
             .StatusCode.ShouldBe(HttpStatusCode.Conflict);
         (await reader.GetFromJsonAsync<List<IntakeDto>>(register))!.Single().Fields.Single().Value.ShouldBe("00017");
+    }
+
+    [Fact]
+    public async Task Studio_filters_units_before_paging_past_101_newer_foreign_forms()
+    {
+        using var admin = await _auth.CreateRootAdminClientAsync();
+        var unit = await NewUnitAsync(admin);
+        var other = await NewUnitAsync(admin);
+        var actor = await ActorAsync(admin);
+        var path = await PathAsync(admin, unit, actor, preventSelf: true);
+        var outside = await PathAsync(admin, other, actor, preventSelf: true);
+        var (user, email) = await _scenario.CreateUserAsync(admin, P.Request);
+        await ScopeAsync(admin, unit, user, P.Request);
+        using var client = await _auth.CreateAuthenticatedClientAsync(email, TestConstants.DefaultPassword);
+        using var scope = factory.Services.CreateScope();
+        var tenant = await scope.ServiceProvider.GetRequiredService<IMultiTenantStore<AppTenantInfo>>().GetAsync("root");
+        scope.ServiceProvider.GetRequiredService<IMultiTenantContextSetter>().MultiTenantContext = new MultiTenantContext<AppTenantInfo>(tenant);
+        var db = scope.ServiceProvider.GetRequiredService<WorkflowsDbContext>();
+        // Synthetic approved fixtures ordered by time. Only the oldest unit has a grant.
+        await db.Database.ExecuteSqlAsync($"""
+            WITH fixtures AS MATERIALIZED (
+                SELECT uuidv7(make_interval(secs => n - 102)) AS request, uuidv7() AS form,
+                    CASE WHEN n = 0 THEN {unit} ELSE {other} END AS unit,
+                    CASE WHEN n = 0 THEN {path} ELSE {outside} END AS path
+                FROM generate_series(0,101) n
+            ), inserted AS (
+                INSERT INTO workflows."Requests"
+                    ("Id","TenantId","VersionId","UnitId","RequesterId","Subject","SourceType","SourceId","Status","Step","Revision","CreatedOnUtc")
+                SELECT request,'root',path,unit,{actor},'Scope test','GhaylStudio',form::text,'Approved',0,4,now() FROM fixtures
+                RETURNING "Id"
+            )
+            INSERT INTO workflows."Intakes"
+                ("Id","TenantId","RequestId","SubmissionKey","RequesterId","FieldsJson","CreatedOnUtc","CollectionId","Edition")
+            SELECT form,'root',request,uuidv7(),{actor},'[]'::jsonb,now(),form,1
+            FROM fixtures JOIN inserted ON request = "Id"
+            """);
+        var forms = (await client.GetFromJsonAsync<List<IntakeDto>>($"{Base}/studio?published=true"))!;
+        forms.Single().Request.UnitId.ShouldBe(unit);
+        (await client.GetFromJsonAsync<List<IntakeDto>>($"{Base}/studio?published=true&before={forms.Single().Request.Id}"))!.ShouldBeEmpty();
     }
 }

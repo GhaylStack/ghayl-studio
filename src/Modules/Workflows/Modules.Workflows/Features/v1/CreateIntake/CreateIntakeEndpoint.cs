@@ -19,7 +19,7 @@ public static class CreateIntakeEndpoint
 public static class ListIntakesEndpoint
 {
     internal static RouteHandlerBuilder MapListIntakesEndpoint(this IEndpointRouteBuilder endpoints) =>
-        endpoints.MapGet("/studio", async (Guid? requestId, bool? published, bool? register, Guid? before, IMediator mediator, CancellationToken ct) =>
-            Results.Ok(await mediator.Send(new ListIntakesQuery(requestId, published == true, register == true, before), ct).ConfigureAwait(false)))
+        endpoints.MapGet("/studio", async (Guid? requestId, bool? published, bool? register, Guid? before, bool? baseline, IMediator mediator, CancellationToken ct) =>
+            Results.Ok(await mediator.Send(new ListIntakesQuery(requestId, published == true, register == true, before, baseline == true), ct).ConfigureAwait(false)))
             .WithName("ListIntakes");
 }

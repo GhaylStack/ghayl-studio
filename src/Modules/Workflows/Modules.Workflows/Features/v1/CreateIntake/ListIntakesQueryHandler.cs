@@ -65,12 +65,25 @@ public sealed class ListIntakesQueryHandler(WorkflowsDbContext db, WorkflowAcces
                 if (!allowed) continue;
             }
             else if (query.RequestId.HasValue && !await access.CanReadAsync(row.Request, cancellationToken).ConfigureAwait(false)) continue;
+            if (query.Baseline && query.RequestId.HasValue)
+            {
+                if (row.Record.FormId.HasValue || !row.Record.PreviousId.HasValue) throw WorkflowWriter.Missing();
+                var prior = await (from i in db.Intakes.AsNoTracking()
+                                   join r in db.Requests.AsNoTracking() on i.RequestId equals r.Id
+                                   where i.TenantId == tenant && r.TenantId == tenant && i.Id == row.Record.PreviousId &&
+                                       i.FormId == null && r.UnitId == row.Request.UnitId && r.Status == "Approved"
+                                   select new { Item = i, Request = r }).SingleOrDefaultAsync(cancellationToken)
+                                   .ConfigureAwait(false) ?? throw WorkflowWriter.Missing();
+                return [new IntakeDto(prior.Item.Id, WorkflowProjection.Request(prior.Request) with { RequesterId = Guid.Empty },
+                    null, StudioPublication.Fields(prior.Item), prior.Item.PreviousId, prior.Item.CollectionId, prior.Item.Edition, null)];
+            }
             var summary = WorkflowProjection.Request(row.Request);
             // Publication shares labels and routing context, never the builder's identity.
             if ((query.Published || query.Register) && !query.RequestId.HasValue)
                 summary = summary with { RequesterId = Guid.Empty };
             result.Add(new IntakeDto(row.Record.Id, summary,
-                row.Record.FormId, StudioPublication.Fields(row.Record), row.Record.PreviousId, row.Record.CollectionId, row.Record.Edition));
+                row.Record.FormId, StudioPublication.Fields(row.Record), row.Record.PreviousId, row.Record.CollectionId, row.Record.Edition,
+                row.Request.RequesterId == access.Actor && row.Request.Status == "Draft" ? row.Record.SubmissionKey : null));
         }
         if (query.RequestId.HasValue && result.Count == 0) throw WorkflowWriter.Missing();
         return result;

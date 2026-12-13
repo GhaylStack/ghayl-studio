@@ -57,7 +57,7 @@ public sealed class CreateIntakeCommandValidator : AbstractValidator<CreateIntak
                 continue;
             }
             if (!f.Required && f.Value is null) continue;
-            if (string.IsNullOrWhiteSpace(f.Value) || f.Value.Length > 300 || f.Value.Contains('\0') ||
+            if (string.IsNullOrWhiteSpace(f.Value) || f.Value.Length > 300 || f.Value.Contains('\0', StringComparison.Ordinal) ||
                 (f.Kind == "choice" && !f.Choices!.Any(c => c.Key == f.Value)) ||
                 (f.Kind == "reference" && !Guid.TryParseExact(f.Value, "D", out _)) ||
                 (f.Kind == "date" && !DateOnly.TryParseExact(f.Value, "yyyy-MM-dd",

@@ -71,5 +71,6 @@
   "unit": "Unit",
   "modified": "Change",
   "scopeTicketView": "View scoped tickets",
-  "scopeTicketRespond": "Respond to scoped tickets"
+  "scopeTicketRespond": "Respond to scoped tickets",
+  "scopeReadStudio": "Read approved Studio records"
 }

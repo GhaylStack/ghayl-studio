@@ -41,7 +41,7 @@ const WorkflowsPage = lazyNamed''')
 replace("@routes.tsx", "          { path: \"workflows/:section/:id?\"", '''          { path: "studio", element: withSuspense(<StudioPage />) },
           { path: "workflows/:section/:id?"''')
 
-replace("@components/layout/nav-data.ts", "      { to: \"/workflows/definitions\"", '''      { to: "/studio", labelKey: "nav.productStudio", icon: workflowIcons.requests, perm: "Permissions.Workflows.Request" },
+replace("@components/layout/nav-data.ts", "      { to: \"/workflows/definitions\"", '''      { to: "/studio", labelKey: "nav.productStudio", icon: workflowIcons.requests, anyPerm: ["Permissions.Workflows.Request", "Permissions.Workflows.ReadStudio"] },
       { to: "/workflows/definitions"''')
 
 replace("@pages/workflows/page.tsx", "import { useWorkflow, useWorkflowWrite }", '''import { StudioDetails } from "@/pages/studio/details";
