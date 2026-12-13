@@ -2,20 +2,9 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { display, fieldId, type Intake, type StudioField } from "./details";
+import { bind, display, fieldId, type Values, type Intake, type StudioField } from "./model";
 
 export const selectStyle = "block w-full min-w-0 rounded-md border bg-background p-2 text-foreground";
-export type Values = Map<string, string>;
-export function bind(fields: StudioField[], values: Values) {
-  const visible = new Map<string, string | null>();
-  return fields.map(f => {
-    const shown = !f.whenField || visible.get(f.whenField) === f.whenValue;
-    const value = shown ? values.get(fieldId(f)) || null : null;
-    visible.set(fieldId(f), value);
-    return { ...f, value, shown };
-  });
-}
-
 export function Inputs({ fields, values, change, rows, ar, preview = false }: {
   fields: StudioField[]; values: Values; change: (v: Values) => void; rows: Intake[]; ar: boolean; preview?: boolean;
 }) {
@@ -45,7 +34,7 @@ export function Inputs({ fields, values, change, rows, ar, preview = false }: {
 }
 
 export function Grid({ fields, records, ar }: { fields: StudioField[]; records: StudioField[][]; ar: boolean }) {
-  return <div className="overflow-x-auto" tabIndex={0} dir={ar ? "rtl" : "ltr"}>
+  return <div className="overflow-x-auto" dir={ar ? "rtl" : "ltr"}>
     <table className="w-full text-start text-sm">
       <thead className="bg-muted"><tr>{fields.map(f => <th scope="col" className="p-2 text-start" key={fieldId(f)}>{ar ? f.arabic : f.english}</th>)}</tr></thead>
       <tbody>{records.map((row, i) => <tr className="border-b" key={i}>{fields.map(f => {

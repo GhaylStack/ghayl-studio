@@ -44,3 +44,7 @@ Preview Arabic and English using the same data and field IDs. Mirror form layout
 The runtime needs durable schema versions, transactional publication and an authenticated organization boundary. A draft should use isolated sample data unless an administrator explicitly grants live access. Limit the first release to supported field types and generated layouts. No arbitrary code execution, unrestricted SQL or promises of rollback after destructive schema changes.
 
 Implement the schema, renderer and editor independently. No competitor code, icons, templates or enterprise modules are proposed. Check the precise repository license, edition boundaries and embedding rights before adopting any future dependency. A documented paid feature confers no redistribution rights.
+
+## Documentation review · 2026-12-13
+
+Reopened the three vendor guides linked above. Appsmith’s PostgreSQL query and Table example informed the visible mapping from one field key to one column. Budibase’s generated screens informed the shared input and table definition. ToolJet’s Pro comparison and release review informed the side-by-side view in the existing workflow inbox. Studio uses its own implementation. No vendor runtime was tested or incorporated. External connectors and arbitrary layouts remain out of scope.

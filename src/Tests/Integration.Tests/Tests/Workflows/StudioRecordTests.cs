@@ -105,14 +105,34 @@ public sealed partial class WorkflowTests
         var edit = command with { SubmissionKey = Guid.NewGuid(), PreviousId = form.Id, Fields = [field with { English = "Asset" }] };
         (await admin.PostAsJsonAsync($"{Base}/studio", edit with { Fields = [field with { Kind = "date" }] }))
             .StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        var required = new StudioField("Date", "التاريخ", "date", null, "date");
+        (await admin.PostAsJsonAsync($"{Base}/studio", edit with { Fields = [field, required] }))
+            .StatusCode.ShouldBe(HttpStatusCode.Conflict);
         var a = await Queue(edit);
         var b = await Queue(edit with { SubmissionKey = Guid.NewGuid() });
+        var comparison = (await reviewer.GetFromJsonAsync<List<IntakeDto>>($"{Base}/studio?requestId={a}&baseline=true"))!.Single();
+        comparison.Id.ShouldBe(form.Id);
+        comparison.DraftKey.ShouldBeNull();
+        (await reader.GetAsync($"{Base}/studio?requestId={a}&baseline=true")).StatusCode.ShouldBe(HttpStatusCode.NotFound);
         var results = await Task.WhenAll(ActAsync(reviewer, a, 3, "Approve"), ActAsync(reviewer, b, 3, "Approve"));
         results.Count(r => r.IsSuccessStatusCode).ShouldBe(1);
         results.Count(r => r.StatusCode == HttpStatusCode.Conflict).ShouldBe(1);
         (await admin.PostAsJsonAsync($"{Base}/studio", entry with { SubmissionKey = Guid.NewGuid() }))
             .StatusCode.ShouldBe(HttpStatusCode.Conflict);
-        (await reader.GetFromJsonAsync<List<IntakeDto>>(register))!.Single().Fields.Single().Value.ShouldBe("00017");
+        var original = (await reader.GetFromJsonAsync<List<IntakeDto>>(register))!.Single();
+        original.Fields.Single().Value.ShouldBe("00017");
+        var published = $"{Base}/studio?published=true";
+        var second = (await reader.GetFromJsonAsync<List<IntakeDto>>(published))!.Single(r => r.Edition == 2);
+        var correction = entry with { FormId = second.Id, PreviousId = original.Id, SubmissionKey = Guid.NewGuid(),
+            Fields = [second.Fields.Single() with { Value = "00018" }] };
+        var corrected = await Queue(correction);
+        (await ActAsync(reviewer, corrected, 3, "Approve")).EnsureSuccessStatusCode();
+        (await admin.PostAsJsonAsync($"{Base}/studio", correction with { SubmissionKey = Guid.NewGuid() }))
+            .StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        var restore = await Queue(command with { PreviousId = second.Id, SubmissionKey = Guid.NewGuid() });
+        (await ActAsync(reviewer, restore, 3, "Approve")).EnsureSuccessStatusCode();
+        (await reader.GetFromJsonAsync<List<IntakeDto>>(published))!.Single(r => r.Edition == 3).Fields.Single().English.ShouldBe("Code");
+        (await reader.GetFromJsonAsync<List<IntakeDto>>(register))!.Single().Fields.Single().Value.ShouldBe("00018");
     }
 
     [Fact]

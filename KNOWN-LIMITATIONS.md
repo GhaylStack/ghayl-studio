@@ -1,7 +1,7 @@
 # Ghayl Studio scope
 
-Forms contain 1–12 required text or date fields. Published forms are drawn from the latest 100 approved schemas before unit filtering. No schema rollback or arbitrary scripts.
+Design 1–12 text, date, choice or reference fields. Lists apply unit scope before a 100-row page. Dashboard search covers the loaded page. Layout restoration creates a new compatible release. No destructive rollback, arbitrary code, direct SQL, external connectors or general page designer.
 
-يحتوي النموذج على حقل إلزامي واحد إلى 12 حقلًا نصيًا أو تاريخيًا. تُفحص آخر 100 بنية معتمدة قبل ترشيحها بحسب الوحدة. لا يوجد تراجع عن الإصدار أو تشغيل نصوص برمجية.
+صمّم من حقل واحد إلى ١٢ حقلًا نصيًا أو تاريخيًا أو للاختيار أو الربط. يُطبّق نطاق الوحدة قبل حد المئة، ويقتصر بحث اللوحة على الصفحة المحمّلة. تنشئ استعادة التخطيط إصدارًا متوافقًا جديدًا. لا يدعم ستوديو التراجع المتلف للبيانات أو تشغيل الشيفرة أو استعلامات SQL المباشرة أو الموصلات الخارجية أو التصميم العام للصفحات.
 
 [Current limits](docs/en/known-limitations.md) · [القيود المعروفة](docs/ar/known-limitations.md) · [Verification](docs/TEST-EVIDENCE.md)

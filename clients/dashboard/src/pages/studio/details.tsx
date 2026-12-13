@@ -1,22 +1,7 @@
 import { useTranslation } from "react-i18next";
-import type { RequestRow } from "@/api/workflows";
+import { fieldId, display, type Intake } from "./model";
 import { ErrorBand } from "@/components/list";
 import { useWorkflow } from "@/pages/workflows/hooks";
-
-export type Option = { english: string; arabic: string; key: string };
-export type StudioField = {
-  english: string; arabic: string; kind: string; value: string | null;
-  key: string | null; required: boolean; choices?: Option[] | null;
-  whenField?: string | null; whenValue?: string | null; relatedCollection?: string | null;
-};
-export const fieldId = (f: StudioField) => f.key ?? f.english;
-export const display = (f: StudioField, ar: boolean) =>
-  f.choices?.find(c => c.key === f.value)?.[ar ? "arabic" : "english"] ?? f.value ?? "—";
-export type Intake = {
-  id: string; draftKey?: string; previousId: string | null; collectionId: string; edition: number;
-  request: RequestRow;
-  formId: string | null; fields: StudioField[];
-};
 
 export function StudioSummary({ row }: { row: Intake }) {
   const { t, i18n } = useTranslation("workflows");

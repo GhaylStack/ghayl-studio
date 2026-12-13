@@ -9,11 +9,11 @@ import { Input } from "@/components/ui/input";
 import { workflowIcons } from "@/components/workflow-icons";
 import { describe } from "@/lib/list-helpers";
 import { useWorkflow, useWorkflowWrite } from "@/pages/workflows/hooks";
-import { StudioSummary, type Intake, type StudioField } from "./details";
+import { StudioSummary } from "./details";
 
-import { Designer, blank } from "./designer";
-import { bind, Grid, Inputs, selectStyle, type Values } from "./renderer";
-import { fieldId } from "./details";
+import { Designer } from "./designer";
+import { Grid, Inputs, selectStyle } from "./renderer";
+import { fieldId, bind, blank, type Values, type Intake, type StudioField } from "./model";
 
 function matches(row: Intake, search: string) {
   return [row.request.subject, row.id, ...row.fields.flatMap(f => [f.arabic, f.english, f.value,

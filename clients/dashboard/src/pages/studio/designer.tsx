@@ -1,11 +1,8 @@
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { fieldId, type StudioField, type Intake } from "./details";
+import { fieldId, blank, option, type StudioField, type Intake } from "./model";
 import { Preview, selectStyle } from "./renderer";
-
-const option = () => ({ key: crypto.randomUUID(), english: "", arabic: "" });
-export const blank = (): StudioField => ({ ...option(), required: true, kind: "text", value: null });
 
 export function Designer({ fields, update, forms, base }: {
   fields: StudioField[]; update: (fields: StudioField[]) => void; forms: Intake[]; base?: Intake;

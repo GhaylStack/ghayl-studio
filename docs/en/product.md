@@ -1,29 +1,34 @@
-# Ghayl Studio | Approved internal forms
+# Ghayl Studio | Equipment register
 
-## Try the first workflow
+Open `/studio` in the organization dashboard. Use a disposable unit and synthetic data. Studio generates one form and a table per collection.
 
-Open `/studio` in the organization dashboard with `Permissions.Workflows.Request` and an active unit grant. Use synthetic data during evaluation.
+## Assign access
 
-1. A builder with both Request and ManageDefinitions in the unit chooses Design a form. Create 1–12 required text or date fields with distinct English and Arabic labels. Inspect the preview in both languages.
-2. Use the subject as a public form title within the unit. Choose a path that prevents self-approval. Save and submit. Another eligible reviewer approves publication.
-3. A requester in that unit selects the approved form, fills the generated fields and saves an entry against an active path in the same unit. The server checks labels, order, field types and required values against the approved schema.
+Grant the role permission and the matching active unit scope in Organizations. The table below uses the prefix `Permissions.Workflows.`.
 
-Filter the latest 100 personal records on the page. Open a record for attachments, decisions and the pinned path version. The server checks workflow access on detail reads.
+| Role | Permission | Result |
+| --- | --- | --- |
+| Builder | Request + ManageDefinitions | Create and revise a form on a path preventing self-approval |
+| Reviewer | Approve | Decide an assigned pending step in the workflow inbox |
+| Operator | Request | Submit a record and correct an approved personal record |
+| Reader | ReadStudio | Search approved records for authorized units |
 
-## API and persistence
+A user with both reader and operator grants can do both. The unit administrator should check inherited grants, delegated decisions, end dates and tenant-wide access. Approval makes the subject and field labels visible to people with access. Keep personal information out of labels.
 
-- POST `/api/v1/workflows/studio` accepts `CreateIntakeCommand` and returns a workflow request UUID. Supply a unique submission key for each intended draft. An identical retry by the same tenant and requester returns the existing ID. A changed payload conflicts.
-- GET `/api/v1/workflows/studio` lists personal records. Pass `?requestId=<UUID>` for a single authorized record. Use `?published=true` for approved form definitions in authorized units.
-- `Modules.Workflows/Features/v1/CreateIntake/` writes the Intake and workflow request under the same transaction. The record ID is the workflow source ID. The tenant and request IDs form a composite foreign key. Workflow decisions use an expected revision.
+## Build, test and release
 
-## Deployment and verification
+1. Choose **Design a form**. Add a text code, a date and a condition choice. Enter unique English and Arabic labels. Use **Move up** to reorder. Add an optional note shown only for the damaged condition. A condition may refer only to an earlier choice.
+2. Enter `00017` in preview, add a sample and switch languages. Reader preview shows the table. Operator preview also shows inputs. Samples stay in memory, up to ten rows. Reference previews use a sample code. Preview does not simulate a particular account’s grants.
+3. Name the form, select an active approval path and save. Edit a draft from your recent records. Submit in the workflow detail view. A separate eligible reviewer compares a revision with its approved parent and decides. The previous release remains usable until final approval.
+4. Select the approved form and an active path in its unit. Save and submit a record. A reference accepts an approved personal entry from the linked collection in that unit. A reader can now select the form and search approved rows. A correction creates another request. The old row stays visible until the correction is approved.
+5. To rename or reorder, choose **New revision**. Keep stable field and option keys. Only optional fields may be added to existing releases. To restore an earlier presentation, copy that layout and submit it as a new revision. Removing data, changing types or conditions, removing choices and making optional fields mandatory are blocked. **Use as template** starts a separate collection with new field IDs and no records.
 
-The integration script updates the generated Workflows module, its context and dashboard. Generate and inspect `ProductStudioRecords` using `scripts/migration-plan.json` before deployment. Back up the affected tenant databases, then use DbMigrator on disposable tenants. Check repeat migration and restoration before rollout. Restore application and database together if rollback is needed.
+## API and conflicts
 
-`IntakeTests.cs` covers input validation. `StudioRecordTests.cs` covers concurrent retries, conflicting payloads, reserved source identifiers and cross-tenant denial. `tests/workflows/studio.spec.ts` uses mocked HTTP responses. The scripts passed repeat-application checks on renamed source excerpts. Client syntax was parsed. Compilation, migrations, integration and browser runs require separate CI evidence.
+POST `/api/v1/workflows/studio` accepts `versionId` (workflow), `submissionKey`, `subject`, `formId` (null for a definition), `fields` and optional `previousId` (approved parent). Use the same draft key and `expectedRevision` to edit. A matching retry returns the workflow UUID. On 409 refresh the draft or current publication and reconcile changes before retrying. Use a new key for a new intent. Decisions record actor, UTC time and revision.
 
-## Boundaries
+Send the published fields in order with only their values changed. Text is limited to 300 characters. Use ISO dates, stable choice keys and UUID references. Omitted optional values and hidden values must be null. A choice has 2–20 options. The server compares the entire definition, validates the unit, and checks the current parent again under the workflow transaction lock at final approval.
 
-Approved schemas stay available through the published query, which inspects the latest 100 approved forms in the tenant before unit checks. The builder creates independent schemas. Schema edits, rollback, arbitrary code, external databases and a drag-and-drop layout editor remain future work.
+GET the same route for personal rows, `?published=true` for approved schemas or `?register=true` for current approved rows. Use `before` with the last workflow request UUID for the next page of up to 100 authorized rows. The dashboard searches its loaded page. `?requestId=<UUID>` requires workflow access. Add `&baseline=true` to compare a schema revision with its parent. The draft key is returned only to the draft owner.
 
-[Competitor research and proposed roadmap](../research/competitors.md)
+[Operational limits](known-limitations.md) · [Migration and recovery](deployment.md) · [Research](../research/competitors.md)

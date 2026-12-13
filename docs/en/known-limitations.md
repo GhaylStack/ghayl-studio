@@ -1,6 +1,6 @@
 # Known limitations
 
-Forms contain 1–12 required text or date fields. Published forms are drawn from the latest 100 approved schemas before unit filtering. No schema rollback or arbitrary scripts.
+Design 1–12 text, date, choice or reference fields. Lists apply unit scope before a 100-row page. Dashboard search covers the loaded page. Layout restoration creates a new compatible release. No destructive rollback, arbitrary code, direct SQL, external connectors or general page designer.
 
 ## Access boundary
 
