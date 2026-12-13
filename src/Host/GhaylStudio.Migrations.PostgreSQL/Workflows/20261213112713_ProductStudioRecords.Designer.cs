@@ -13,7 +13,7 @@ namespace GhaylStudio.Migrations.PostgreSQL.Workflows;
 
 [DbContext(typeof(WorkflowsDbContext))]
 [Migration("20261213112713_ProductStudioRecords")]
-partial class _20261213112713_ProductStudioRecords
+partial class ProductStudioRecords
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)

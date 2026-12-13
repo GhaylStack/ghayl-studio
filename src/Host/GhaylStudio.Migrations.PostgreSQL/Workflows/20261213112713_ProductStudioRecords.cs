@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace GhaylStudio.Migrations.PostgreSQL.Workflows;
 
 /// <inheritdoc />
-public partial class _20261213112713_ProductStudioRecords : Migration
+public partial class ProductStudioRecords : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
