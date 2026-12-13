@@ -40,3 +40,73 @@ npm run test:e2e -- --project=chromium tests/workflows/studio.spec.ts
 - `npm run test:e2e -- --project=chromium --workers=2 tests/workflows/studio.spec.ts` on the dashboard at `c6f3732` passed 14/14 in 2 minutes. Two 375 px smoke checks and 12 language × theme × width combinations verified preview isolation, code preservation, focus and layout. Shell realtime negotiation logged failures without a live API. No realtime acceptance is claimed.
 - `python3 scripts/prepare-migrations.py` generated the initial Studio table, three tenant-composite restrictive FKs and five indexes. EF tool 11.0.0 reported runtime 11.0.1. Running normalization twice preserved the ID and changed only the two declarations in migration source. `python3 .github/scripts/check-product.py` passed.
 - لم يبدأ تشغيل Actions السابق بسبب الفوترة بحسب المنسق. تخص نتيجة Windows النسخة المحددة فقط. المتصفح يستخدم بيانات محاكاة، ولا تثبت المعاينة نجاح الخادم.
+
+## Linux verification · through b62b5a3
+
+The source under test includes the declaration fix in `b62b5a3`. The solution build was already running when documentation and the declarations were committed. The migration project was compiled after normalization. These are workspace results, not a hosted immutable-SHA check.
+
+| Command | Observed |
+| --- | --- |
+| `dotnet restore src/GhaylStudio.slnx` | Successful, SDK 11.0.101 |
+| `dotnet list src/GhaylStudio.slnx package --vulnerable --include-transitive --no-restore` | 62 projects reported no vulnerable packages from the configured NuGet source |
+| `npm audit` at root and `npm audit --prefix clients/<app>` | 0 vulnerabilities in each of 3 reports |
+| `npm ci --prefix clients/<app> --no-audit --no-fund` | 292 dashboard and 295 admin packages installed |
+| `npm run build --prefix clients/<app>` | Both production builds completed |
+| `npm run lint --prefix clients/<app>` | Dashboard 0 errors, 12 warnings. Admin 0 errors, 8 warnings. Fast Refresh warnings remain outside Studio. |
+| `dotnet test src/Tests/Workflows.Tests/Workflows.Tests.csproj -c Release --no-build` | 10 passed, 0 failed, 0 skipped |
+| `npm run test:e2e -- --project=chromium --workers=2 tests/workflows/studio.spec.ts` | During solution build, 12 passed and 2 timed out loading the Arabic shell and English page. |
+| `npm run test:e2e -- --project=chromium --workers=1 tests/workflows/studio.spec.ts` | 14 passed in 2.5 minutes. Same timeouts, Vite and mocked HTTP. |
+| `Configuration=Release LocalResources__Lifetime=Session bash run-local.sh` | Aspire reached dashboard startup. Developer certificate trust partially failed. PostgreSQL and Valkey image builds failed. Stopped after 300 seconds. |
+| `docker build -t studio-pg-qa deploy/docker/postgres` | Alpine 3.24 package-index TLS failure inside Docker. Host HTTPS retrieved the index and confirmed the pinned versions. A temporary build with the host CA mounted also failed. No certificate checks disabled. |
+
+اكتمل بناء الواجهتين ونجحت اختبارات الوحدة. اجتاز المتصفح ١٤ حالة عند تنفيذها بالتتابع بعد انتهاء مهلتين في الجولة المتوازية. لم يكتمل تشغيل Aspire من البداية بسبب تعذّر بناء صور الخدمات. لا يشمل فحص تبعيات التطبيق صور الحاويات.
+
+## Local PostgreSQL and browser rehearsal · 2026-12-13
+
+Used the built Release API and migration binaries, an isolated PostgreSQL 18.7 Alpine instance with ICU, Valkey 9.2.1, local file storage and Vite. These results cover the API source at `b62b5a3`. The only implementation change in `0b19aef` indexes the last test decision directly to resolve S6608 and CA1826. The live browser used a local development certificate exception and an API-issued token in the test browser storage. No HTTP mocks were used in this run. This does not exercise the interactive login page.
+
+1. `dotnet run --project src/Host/GhaylStudio.DbMigrator -c Release --no-build --no-launch-profile -- apply --seed` completed twice. The first pass installed the tenant catalog and module schemas, including six Workflows tables. No API startup migrations.
+2. Inserted 500 synthetic definitions and decisions for each of two tenant keys in a disposable database using SQL fixtures. `pg_dump -U postgres -Fc studio` and `pg_restore -U postgres --exit-on-error -d restored` restored into a separate empty database on the same host. Ordered per-tenant digests of IDs, field JSON, actor IDs, timestamps and actions matched via `cmp`. No attachment backup or independent-host disaster recovery claim.
+3. A single warm `EXPLAIN (ANALYZE, BUFFERS)` on the tenant/unit-filtered request–intake join, descending by request ID with LIMIT 100, reported 0.300 ms execution and 3.615 ms planning. This excludes grant resolution and serialization.
+4. `dotnet run --project src/Host/GhaylStudio.Api -c Release --no-build --no-launch-profile` and `VITE_API_BASE_URL=https://localhost:7239 npm run dev --prefix clients/dashboard`. Issued a synthetic root token, created a unit and active approval path, entered bilingual labels in Chromium, saved a draft (HTTP 200), opened its details, then reloaded the Arabic workspace and verified RTL and the persisted subject. Twenty consecutive authorized detail reads returned the Arabic label. During compilation the client observed p50 411 ms and p95 1,526 ms. This small run is insufficient to close the load gate.
+5. On the disposable database only, denied new connections and terminated its client sessions. Readiness changed from 200 to 503, liveness stayed 200, readiness returned to 200 after reconnect. The audit fallback directory appeared during the exercise. Restrict access, preserve it outside source control and reconcile failed audit writes privately before declaring recovery.
+
+نجحت تجربة الترحيل مرتين والاستعادة في قاعدة منفصلة على المضيف نفسه. تطابقت بصمات ألف سجل تجريبي وقراراته. حُفظت مسودة عبر المتصفح والخادم الفعلي وتأكد ظهورها بعد إعادة التحميل. استجابت الجاهزية لانقطاع قاعدة الاختبار وتعافت. يبقى التحقق من نسخ المرفقات واستعادة السجلات المتأخرة والاختبار تحت حمل ممثّل مطلوبًا.
+
+## Release checks · 0b19aef
+
+All 105 .NET results below passed with no skips. These are the selected suites, not every test in the solution. Separate test builds used the same application source and final integration test fix. The first full build caught CA1307. The second caught CA1826 and S6608 in the audit assertion. All were fixed without analyzer suppression.
+
+| Test project or filter | Passed | Scope |
+| --- | ---: | --- |
+| Architecture.Tests | 64 | Includes contracts, localization, isolation and endpoints |
+| Workflows.Tests | 10 | 7 Intake cases and 3 workflow cases |
+| FullyQualifiedName~WorkflowTests.Studio_ | 4 | In-process HTTP, real PostgreSQL 18.7 and RustFS 1.0.7 fixtures |
+| Extended integration selection | 27 | 10 token expiry, 4 refresh revocation, 2 token refresh, 2 session isolation, 3 file isolation, 3 storage and 3 health |
+
+The Studio tests exercise concurrent retries, revision-bound edits, reserved source IDs, tenant denial, independent approval, immutable corrections, competing releases, additive change checks, layout restoration, reader scope, denied writes and paging past 101 newer unauthorized forms. The paging test seeds synthetic database rows directly. The four cases completed in 63 seconds, the extended selection in 80 seconds.
+
+```sh
+dotnet build src/Tests/Integration.Tests/Integration.Tests.csproj -c Release --no-restore --no-dependencies -warnaserror
+for project in Workflows.Tests Architecture.Tests Integration.Tests; do
+  options=()
+  if [ "$project" = Integration.Tests ]; then options=(--filter 'FullyQualifiedName~WorkflowTests.Studio_'); fi
+  dotnet test "src/Tests/$project/$project.csproj" -c Release --no-build "${options[@]}" --results-directory "$PWD/TestResults" --logger "trx;LogFileName=$project.trx"
+done
+python3 .github/scripts/check-product.py --results
+dotnet test src/Tests/Integration.Tests/Integration.Tests.csproj -c Release --no-build --filter 'FullyQualifiedName~SessionTenantIsolationTests|FullyQualifiedName~RefreshTokenRevocationTests|FullyQualifiedName~TokenRefreshTests|FullyQualifiedName~TokenExpiryTests|FullyQualifiedName~StorageFlowTests|FullyQualifiedName~FileTenantIsolationTests|FullyQualifiedName~HealthProbesTests' --results-directory "$PWD/TestResults" --logger 'trx;LogFileName=Extended.trx'
+```
+
+The product checker confirmed 64 architecture, 10 workflow and 4 targeted integration passes in TRX. The runner warned about a fallback temporary directory. Test artifacts stay out of Git.
+
+نجح ١٠٥ اختبارات محددة في .NET من دون تخطٍّ، بينها أربع حالات خاصة بالمنتج عبر HTTP وقاعدة فعلية و٢٧ حالة إضافية للجلسات والتخزين والصحة. لا يشمل ذلك كل اختبارات الحل أو إقرارًا بجاهزية الإطلاق.
+
+### Final build and restart
+
+- `dotnet build src/GhaylStudio.slnx -c Release --no-restore -warnaserror -m:4` at `0b19aefc26b4684ee0f6a2c6bed083db4caeb520` succeeded in 7m 43.86s with 0 warnings and 0 errors.
+- `dotnet ef migrations has-pending-model-changes --project src/Host/GhaylStudio.Migrations.PostgreSQL --startup-project src/Host/GhaylStudio.Api --context WorkflowsDbContext --configuration Release --no-build` reported no changes. The EF tool patch-version notice remains.
+- With compilation finished, 20 sequential live GETs on the same draft returned the original Arabic label, p50 55 ms and p95 79 ms. Direct POST checks on duplicate keys and a non-null invalid schema date value returned 400, identical retry 200 and stale changed draft 409.
+- Restarting the disposable PostgreSQL container changed its randomly allocated loopback port. With the old endpoint, readiness returned 503 and token issuance 500. Re-resolving the endpoint via `docker port` and restarting the API restored readiness and token issuance. All four direct status checks repeated as expected. Another 20 reads returned the persisted label, p50 87 ms and p95 161 ms. Use stable service discovery. There were four local fallback audit lines after both outage exercises. Recovery of these events remains unverified.
+- Normalized class `ProductStudioRecords` and unchanged ID `20261213112713_ProductStudioRecords` verified in both partial sources and the EF metadata. The PR base is excluded by the current Product CI trigger. No branch protections or billing settings changed.
+
+نجح بناء الحل كاملًا بلا تحذيرات أو أخطاء، وتطابق نموذج EF مع الترحيل. تعيّن تحديث عنوان الاتصال بعد تغيير المنفذ التجريبي عند إعادة تشغيل PostgreSQL. عادت الجاهزية وظهرت المسودة المحفوظة بعد إعادة تشغيل الخادم. يلزم التحقق من تسوية أربعة أسطر تدقيق محلية قبل اعتماد الاستعادة.

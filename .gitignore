@@ -17,3 +17,6 @@ __pycache__/
 *.pyc
 *.pfx
 *.key
+
+# Runtime audit fallback can contain tenant data.
+**/audit-dlq/

@@ -9,3 +9,11 @@
 - Resume with `python3 scripts/prepare-migrations.py`, `python3 .github/scripts/check-product.py` and the commands in [test evidence](docs/TEST-EVIDENCE.md). No release or deployment authorized here.
 
 أبلغ فريق Windows بنجاح عشرة اختبارات وحدة للنسخة `c6f3732`. يلزم التحقق من النسخة الأخيرة بعد تعديل اسم فئة الترحيل. تبقى بوابات الإصدار لدى المنسق.
+
+## Resume from 0b19aef · review only
+
+The normalized migration was pushed in `b62b5a3`. The final code commit `0b19aef` fixes the indexed audit assertion. The full Release build passed with warnings as errors, EF reports no pending model changes and 105 selected .NET tests passed. The serial Chromium suite passed 14/14. An authenticated live draft survived PostgreSQL and API restart after the test harness refreshed Docker’s random port. See [exact results](docs/TEST-EVIDENCE.md) and [remaining gates](RELEASE-CHECKLIST.md).
+
+Next run on a clean Windows host with Linux containers and trusted Docker package sources, then repeat on Linux. Start with `dotnet restore src/GhaylStudio.slnx` and `dotnet build src/GhaylStudio.slnx -c Release --no-restore -warnaserror`. Use `.\run-local.cmd` or `bash run-local.sh`. Do not disable TLS or substitute the test images for serviced release images. Check readiness, independent approval, unit and reader denials, login/logout, restored audit and attached objects. The production target, billing and release are coordinator-owned. No branch workflow runs were observed for the draft.
+
+اجتاز البناء الأخير واختبارات .NET المحددة والمتصفح بالتتابع. نقطة الاستئناف هي التشغيل النظيف في Windows وLinux مع مصادر حزم موثوقة داخل Docker، ثم التحقق من رحلة الاعتماد والجلسات والمرفقات والتدقيق بعد الاستعادة. لم تُدمج التغييرات ولم تُنشر.
