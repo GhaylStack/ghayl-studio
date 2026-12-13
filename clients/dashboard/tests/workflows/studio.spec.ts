@@ -77,3 +77,41 @@ for (const [reason, status] of [["role removal", 200], ["permission lookup failu
     await expect(page.locator("select")).toHaveCount(0);
   });
 }
+
+test("Studio reader preview and scoped register omit protected values and keep codes as text", async ({ page }) => {
+  const code = { english: "Asset", arabic: "الأصل", key: "asset", kind: "text", required: true, value: null };
+  const note = { ...code, english: "Private", arabic: "داخلي", key: "note", hideFromRegister: true };
+  const form = { id, edition: 1, collectionId: id, fields: [code, note], formId: null,
+    request: { id, unitId: id, versionId: id, subject: "Equipment", status: "Approved" } };
+  const value = "00017 <b>أ</b>";
+  await seedAuthedSession(page, TEST_USER);
+  await installShellMocks(page);
+  await mockJsonResponse(page, "**/api/v1/identity/permissions",
+    ["Permissions.Workflows.ManageDefinitions", "Permissions.Workflows.Request", "Permissions.Workflows.ReadStudio"]);
+  await mockJsonResponse(page, "**/api/v1/workflows/definitions", [path, { ...path, id: "other", name: "Wrong path" }]);
+  await mockJsonResponse(page, "**/api/v1/workflows/studio", []);
+  await mockJsonResponse(page, "**/api/v1/workflows/studio?published=true", [form]);
+  await mockJsonResponse(page, "**/api/v1/workflows/studio?register=true",
+    [{ ...form, formId: id, id: "row", fields: [{ ...code, value }] }]);
+  await page.goto("/studio?culture=en-US");
+  const select = page.getByRole("combobox", { name: "Approved form" });
+  await select.selectOption(id);
+  await expect(page.locator("select[name=versionId] option")).toHaveCount(2);
+  await expect(page.getByRole("cell")).toHaveText(value);
+  await expect(page.locator("td b")).toHaveCount(0);
+  const search = page.getByRole("searchbox", { name: "Search this table" });
+  await search.fill("private-sample");
+  await expect(page.getByRole("cell")).toHaveCount(0);
+  await search.fill("00017");
+  await expect(page.getByRole("cell")).toHaveText(value);
+  await page.getByRole("button", { name: "Use as template" }).click();
+  const preview = page.locator("form section").last();
+  await expect(preview.getByRole("cell")).toHaveCount(0);
+  await preview.locator("input").first().fill(value);
+  await preview.locator("input").last().fill("private-sample");
+  await preview.getByRole("button", { name: "Add sample row" }).click();
+  await expect(preview.getByRole("cell")).toHaveCount(2);
+  await preview.getByRole("button", { name: "Reader" }).click();
+  await expect(preview.getByRole("cell")).toHaveText(value);
+  await expect(preview).not.toContainText("private-sample");
+});

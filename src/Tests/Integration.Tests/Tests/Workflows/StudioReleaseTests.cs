@@ -140,4 +140,44 @@ public sealed partial class WorkflowTests
         raw.ShouldNotContain("private-sample");
         (await reader.GetFromJsonAsync<List<IntakeDto>>($"{endpoint}?register=true"))!.Single().Fields.Single().Value.ShouldBe("00017");
     }
+
+    [Fact]
+    public async Task Studio_references_require_an_owned_approved_row_in_the_selected_collection_and_unit()
+    {
+        using var admin = await _auth.CreateRootAdminClientAsync();
+        var unit = await NewUnitAsync(admin);
+        var otherUnit = await NewUnitAsync(admin);
+        var (reviewerId, email) = await _scenario.CreateUserAsync(admin, P.Approve);
+        await ScopeAsync(admin, unit, reviewerId, P.Approve);
+        using var reviewer = await _auth.CreateAuthenticatedClientAsync(email, TestConstants.DefaultPassword);
+        var (operatorId, address) = await _scenario.CreateUserAsync(admin, P.Request);
+        await ScopeAsync(admin, unit, operatorId, P.Request);
+        using var requester = await _auth.CreateAuthenticatedClientAsync(address, TestConstants.DefaultPassword);
+        var path = await PathAsync(admin, unit, reviewerId, preventSelf: true);
+        var otherPath = await PathAsync(admin, otherUnit, reviewerId, preventSelf: true);
+        var endpoint = $"{Base}/studio";
+        async Task<IntakeDto> Approve(CreateIntakeCommand body)
+        {
+            var request = await PostAsync(admin, "studio", body with { SubmissionKey = Guid.NewGuid() });
+            (await ActAsync(admin, request, 1, "Submit")).EnsureSuccessStatusCode();
+            (await ActAsync(reviewer, request, 3, "Approve")).EnsureSuccessStatusCode();
+            return (await admin.GetFromJsonAsync<List<IntakeDto>>($"{endpoint}?requestId={request}"))!.Single();
+        }
+        var code = new StudioField("Site", "الموقع", "text", null, "site");
+        var schema = new CreateIntakeCommand(path, Guid.NewGuid(), "Locations", null, [code]);
+        var sites = await Approve(schema);
+        var source = await Approve(schema with { FormId = sites.Id, Fields = [code with { Value = "Muscat" }] });
+        var reference = new StudioField("Place", "المكان", "reference", null, "place", RelatedCollection: sites.Id);
+        var related = schema with { Subject = "Equipment", Fields = [reference] };
+        (await admin.PostAsJsonAsync(endpoint, related with { VersionId = otherPath })).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        var assets = await Approve(related);
+        var linked = related with { FormId = assets.Id, Fields = [reference with { Value = source.Id.ToString() }] };
+        (await requester.PostAsJsonAsync(endpoint, linked)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        (await admin.PostAsJsonAsync(endpoint, linked with { Fields = [reference with { Value = sites.Id.ToString() }] }))
+            .StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        var item = await Approve(linked);
+        item.Fields.Single().Value.ShouldBe(source.Id.ToString());
+        (await admin.PostAsJsonAsync(endpoint, linked with { Fields = [reference with { Value = item.Id.ToString() }] }))
+            .StatusCode.ShouldBe(HttpStatusCode.NotFound);
+    }
 }

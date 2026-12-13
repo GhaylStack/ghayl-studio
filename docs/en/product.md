@@ -20,8 +20,12 @@ A user with both reader and operator grants can do both. The unit administrator 
 1. Choose **Design a form**. Add a text code, a date and a condition choice. Enter unique English and Arabic labels. Use **Move up** to reorder. Add an optional note shown only for the damaged condition. A condition may refer only to an earlier choice.
 2. Enter `00017` in preview, add a sample and switch languages. Reader preview shows the table. Operator preview also shows inputs. Samples stay in memory, up to ten rows. Reference previews use a sample code. Preview does not simulate a particular account’s grants.
 3. Name the form, select an active approval path and save. Edit a draft from your recent records. Submit in the workflow detail view. A separate eligible reviewer compares a revision with its approved parent and decides. The previous release remains usable until final approval.
-4. Select the approved form and an active path in its unit. Save and submit a record. A reference accepts an approved personal entry from the linked collection in that unit. A reader can now select the form and search approved rows. A correction creates another request. The old row stays visible until the correction is approved.
+4. Select the approved form and its original active path. If the path was retired, the builder must publish a new form revision on an active path. Save and submit a record. A reference accepts an approved personal entry from the linked collection in that unit. A reader can now select the form and search approved rows. A correction creates another request. The old row stays visible until the correction is approved.
 5. To rename or reorder, choose **New revision**. Keep stable field and option keys. Only optional fields may be added to existing releases. To restore an earlier presentation, copy that layout and submit it as a new revision. Removing data, changing types or conditions, removing choices and making optional fields mandatory are blocked. **Use as template** starts a separate collection with new field IDs and no records.
+
+## Register visibility
+
+Select **Hide value from shared register** on an internal field before first publication. This omits the field from approved row responses, register search and the reader preview. Operators still see input labels and authorized owners and reviewers can read the original workflow. Never put sensitive values in subjects, labels or choices. Hide dependent fields as well. A published visibility rule is fixed for that field. To publish a different policy, start a new collection.
 
 ## API and conflicts
 
