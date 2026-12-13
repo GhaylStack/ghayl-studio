@@ -48,6 +48,13 @@ public sealed class ActOnWorkflowCommandHandler(WorkflowWriter writer) : IComman
                     "Reject" => "Rejected",
                     _ => throw WorkflowWriter.Conflict()
                 };
+                if (status == "Approved" && request.SourceType == "GhaylStudio")
+                {
+                    var intake = await db.Intakes.SingleAsync(i => i.RequestId == request.Id && i.TenantId == request.TenantId,
+                        cancellationToken).ConfigureAwait(false);
+                    await CreateIntake.StudioPublication.ValidateAsync(writer, intake, request.UnitId, cancellationToken)
+                        .ConfigureAwait(false);
+                }
                 writer.Record(request, command.Action, status, command.Comment, authority);
                 if (status == "Pending") request.Step++;
             }
