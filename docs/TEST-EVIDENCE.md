@@ -110,3 +110,16 @@ The product checker confirmed 64 architecture, 10 workflow and 4 targeted integr
 - Normalized class `ProductStudioRecords` and unchanged ID `20261213112713_ProductStudioRecords` verified in both partial sources and the EF metadata. The PR base is excluded by the current Product CI trigger. No branch protections or billing settings changed.
 
 نجح بناء الحل كاملًا بلا تحذيرات أو أخطاء، وتطابق نموذج EF مع الترحيل. تعيّن تحديث عنوان الاتصال بعد تغيير المنفذ التجريبي عند إعادة تشغيل PostgreSQL. عادت الجاهزية وظهرت المسودة المحفوظة بعد إعادة تشغيل الخادم. يلزم التحقق من تسوية أربعة أسطر تدقيق محلية قبل اعتماد الاستعادة.
+
+
+## Windows laptop verification · ce44a1d
+
+Existing Windows 11 Pro, SDK 11.0.101, Docker Linux 29.10.1, PostgreSQL 18.7, RustFS 1.0.7, Node 26.13.1, Playwright 1.65.2. Tested source **ce44a1d**. A repeat launcher preflight passed once the shared Aspire ports were available.
+
+- Source and test selection passed with Python 3.13.16 using the default Windows encoding environment. Release solution build passed with -warnaserror. Workflows.Tests 11/11, Architecture.Tests 64/64, HTTP filter FullyQualifiedName~WorkflowTests.Studio_ 4/4. Separate session, file, health and organization HTTP filter 106/106. Counts are passed/total.
+- Both web clients built. npm audit reported zero known vulnerabilities per client. The transitive NuGet scan returned no vulnerable packages across 62 projects.
+- Chromium, one worker, tests/workflows/studio.spec.ts with mocked routes, 16 passed. The original long Windows PATH prevented command resolution. Retried with a process-local PATH and an isolated Vite port. Mocked SignalR warnings do not establish a live connection.
+- Separate disposable services used random loopback ports. DbMigrator apply passed twice. pg_dump and pg_restore into another database on the same instance produced identical sorted schema/table inventories (60 tables). This checks the inventory only.
+- A separate seeded run reached /health/ready HTTP 200. Chromium signed in with two independent Acme tenant administrator sessions at 360 px Arabic RTL and 1440 px English LTR, read the authenticated profile and opened /studio without horizontal overflow. On a separate empty PostgreSQL fixture, EF generated the reverse SQL and psql executed it with ON_ERROR_STOP. DbMigrator then restored the original schema, table, column name, type and nullability inventory. Result: reversed 20261213112713_ProductStudioRecords to 20261202110440_InitialWorkflows reapplied 653 columns. No operational data was downgraded. The cycle-two register p95 of 2,727 ms missed the 500 ms target. This run does not close the performance gate.
+
+Reproduce from the solution root using the project and filters in product.json. Use dotnet build src/GhaylStudio.slnx -c Release -warnaserror -m:2, dotnet test for each project with -c Release --no-build and the indicated filters, npm run build per client and the Chromium product spec with --workers=1. The live probe ran the Release API and Vite directly with test-only PostgreSQL, Valkey, RustFS and Mailpit. No stock Aspire startup, clean OS install, production data rollback, off-host object recovery or final CI pass is inferred.

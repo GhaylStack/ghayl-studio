@@ -28,3 +28,9 @@ Private review only. The coordinator owns release, distribution and deployment. 
 - [ ] Complete dependency, redistribution and operations review, including base images. No public artifacts, tags or deployments from this branch.
 
 [Results and commands](docs/TEST-EVIDENCE.md) · [Resume](PROGRESS.md) · [نطاق الاستخدام](docs/ar/product.md)
+
+
+## Windows review · ce44a1d
+
+- [x] Release build, both clients, scoped tests, authenticated bilingual smoke and isolated database inventory restore. [Evidence](docs/TEST-EVIDENCE.md)
+- [ ] Confirm clean-host startup, full P0/P1 journeys, production recovery, off-host recovery, accessibility, performance and CI at the final candidate.

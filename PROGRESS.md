@@ -17,3 +17,8 @@ The normalized migration was pushed in `b62b5a3`. The final code commit `0b19aef
 Next run on a clean Windows host with Linux containers and trusted Docker package sources, then repeat on Linux. Start with `dotnet restore src/GhaylStudio.slnx` and `dotnet build src/GhaylStudio.slnx -c Release --no-restore -warnaserror`. Use `.\run-local.cmd` or `bash run-local.sh`. Do not disable TLS or substitute the test images for serviced release images. Check readiness, independent approval, unit and reader denials, login/logout, restored audit and attached objects. The production target, billing and release are coordinator-owned. No branch workflow runs were observed for the draft.
 
 اجتاز البناء الأخير واختبارات .NET المحددة والمتصفح بالتتابع. نقطة الاستئناف هي التشغيل النظيف في Windows وLinux مع مصادر حزم موثوقة داخل Docker، ثم التحقق من رحلة الاعتماد والجلسات والمرفقات والتدقيق بعد الاستعادة. لم تُدمج التغييرات ولم تُنشر.
+
+
+## Windows checkpoint · ce44a1d
+
+Release build, 11/11 unit, 64/64 architecture, 4/4 product HTTP and 106/106 additional HTTP tests passed. Chromium mocked suite, 16 passed. Connected login passed in both languages. See [test evidence](docs/TEST-EVIDENCE.md). Resume with clean Windows startup, data-preserving recovery, paired off-host recovery and remaining scope scenarios. Keep the draft open.
