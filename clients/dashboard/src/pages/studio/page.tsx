@@ -12,6 +12,7 @@ import { useWorkflow, useWorkflowWrite } from "@/pages/workflows/hooks";
 import { StudioSummary } from "./details";
 
 import { Designer } from "./designer";
+import "./studio.css";
 import { Grid, Inputs, selectStyle } from "./renderer";
 import { fieldId, bind, blank, type Values, type Intake, type StudioField } from "./model";
 
@@ -55,7 +56,7 @@ function Workspace({ canBuild, operate }: { canBuild: boolean; operate: boolean 
   const [fields, setFields] = useState<StudioField[]>(() => [blank()]);
   const ar = i18n.language.startsWith("ar");
   const error = rows.error || paths.error || published.error || register.error;
-  if (error) return <div><ErrorBand message={describe(error)} />
+  if (error) return <div className="studio-workspace space-y-3"><div role="alert"><ErrorBand message={describe(error)} /></div>
     <Button onClick={() => { void rows.refetch(); void paths.refetch(); void published.refetch(); void register.refetch(); }}>{t("productRetry")}</Button></div>;
   if (!rows.data || !paths.data || !published.data || !register.data) return <p role="status">{t("loading")}</p>;
   const forms = published.data.filter(f => !published.data?.some(next => next.previousId === f.id));
@@ -78,7 +79,7 @@ function Workspace({ canBuild, operate }: { canBuild: boolean; operate: boolean 
     setQuery("");
     write.reset();
   }
-  return <div className="min-w-0 space-y-5">
+  return <div className="studio-workspace min-w-0 space-y-5">
     <EntityPageHeader title={t("productName")} icon={workflowIcons.requests} />
     <EntityListCard className="min-w-0 space-y-4 p-4">
       {operate && <p className="text-sm text-muted-foreground">{t("productHelp")}</p>}
@@ -113,7 +114,7 @@ function Workspace({ canBuild, operate }: { canBuild: boolean; operate: boolean 
         </select></label>
         <div className="space-y-2 sm:col-span-2">
           {!choices.length && <p role="status">{t("productNoPath")}</p>}
-          {write.error && <ErrorBand message={describe(write.error)} />}
+          {write.error && <div role="alert"><ErrorBand message={describe(write.error)} /></div>}
           <Button disabled={write.isPending || !choices.length || (!form && !canBuild)}>{t("productSave")}</Button>
         </div>
       </form>}

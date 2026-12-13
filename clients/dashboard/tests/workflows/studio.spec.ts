@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Locator } from "@playwright/test";
 import { mockJsonResponse } from "../helpers/api-mocks";
 import { seedAuthedSession, TEST_USER } from "../helpers/auth-seed";
 import { installShellMocks } from "../helpers/shell-mocks";
@@ -116,14 +116,49 @@ test("Studio reader preview and scoped register omit protected values and keep c
   await expect(preview).not.toContainText("private-sample");
 });
 
+async function expectReadableAction(button: Locator) {
+  await button.focus();
+  await button.press("Shift+Tab");
+  await button.page().keyboard.press("Tab");
+  await expect(button).toBeFocused();
+  await expect(button).toHaveCSS("outline-style", "solid");
+  const result = await button.evaluate(el => {
+    const style = getComputedStyle(el);
+    const ctx = document.createElement("canvas").getContext("2d")!;
+    function luminance(css: string, brightness = 1) {
+      ctx.fillStyle = css;
+      ctx.fillRect(0, 0, 1, 1);
+      const [r, g, b] = Array.from(ctx.getImageData(0, 0, 1, 1).data, channel => {
+        const value = Math.min(1, channel * brightness / 255);
+        return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+      });
+      return r * 0.2126 + g * 0.7152 + b * 0.0722;
+    }
+    const ratio = (a: number, b: number) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+    const ring = luminance(style.outlineColor);
+    const base = luminance(getComputedStyle(document.body).backgroundColor);
+    return {
+      focus: el.matches(":focus-visible"),
+      width: parseFloat(style.outlineWidth),
+      ring: ratio(ring, base),
+      text: [1, 1.05].map(v => ratio(luminance(style.backgroundColor, v), luminance(style.color, v))),
+    };
+  });
+  expect(result.focus).toBe(true);
+  expect(result.width).toBeGreaterThanOrEqual(2);
+  expect(result.ring).toBeGreaterThanOrEqual(3);
+  for (const contrast of result.text) expect(contrast).toBeGreaterThanOrEqual(4.5);
+}
+
 for (const language of ["en-US", "ar-OM"]) {
   test("Studio loading, failure and keyboard retry to empty state " + language, async ({ page }) => {
     const ar = language === "ar-OM";
     await page.setViewportSize({ width: 360, height: 812 });
     await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.addInitScript(mode => localStorage.setItem("GhaylStudio.theme", mode), ar ? "dark" : "light");
     await seedAuthedSession(page, TEST_USER);
     await installShellMocks(page);
-    await mockJsonResponse(page, "**/api/v1/identity/permissions", ["Permissions.Workflows.Request"]);
+    await mockJsonResponse(page, "**/api/v1/identity/permissions", ["Permissions.Workflows.Request", "Permissions.Workflows.ManageDefinitions"]);
     await mockJsonResponse(page, "**/api/v1/workflows/definitions", [path]);
     let restored = false;
     let release!: () => void;
@@ -141,9 +176,12 @@ for (const language of ["en-US", "ar-OM"]) {
     }
     const retry = page.getByRole("button", { name: ar ? "إعادة المحاولة" : "Retry", exact: true });
     await expect(retry).toBeVisible({ timeout: 20000 });
+    await page.evaluate(() => document.documentElement.style.setProperty("--primary", "oklch(0.75 0.2 232)"));
+    await expectReadableAction(retry);
     restored = true;
     await retry.press("Enter");
     await expect(page.getByText(ar ? "لا توجد سجلات للعرض" : "No records to show", { exact: true })).toBeVisible();
+    await expectReadableAction(page.getByRole("button", { name: ar ? "حفظ المسودة" : "Save draft", exact: true }));
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   });
 }
