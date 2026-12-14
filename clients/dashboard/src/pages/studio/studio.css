@@ -1,0 +1,19 @@
+/* Inputs and native selects need the same contrast as keyboard-focused buttons. */
+.studio-workspace :is(input, select, a:not([data-slot="button"])):focus-visible {
+  outline: 3px solid var(--color-foreground);
+  outline-offset: 3px;
+  box-shadow: none;
+}
+
+.studio-workspace [role="alert"] > div {
+  color: var(--color-foreground);
+}
+
+.studio-workspace :is(input, select, a, button) {
+  scroll-margin-block: 1rem;
+}
+
+/* Show the keyboard outline immediately, even during a button transition. */
+.studio-workspace [data-slot="button"]:focus-visible {
+  transition: none;
+}
