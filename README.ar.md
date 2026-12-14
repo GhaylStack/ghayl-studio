@@ -6,7 +6,7 @@
 تنشر الوحدة نموذجًا معتمدًا باللغتين وتتحقق من الإدخالات وفق تعريفات الحقول المعتمدة.</p>
 
 <p align="center" dir="rtl">
-  <a href="https://ghaylstack.github.io/ghayl-studio/#tour"><strong>جرّب غيل ستوديو الآن ←</strong></a> ·
+  <a href="https://ghaylstack.github.io/ghayl-studio/#example"><strong>جرّب غيل ستوديو الآن ←</strong></a> ·
   <a href="https://github.com/GhaylStack/ghayl-studio/archive/refs/heads/preview.zip"><strong>نزّل المصدر ZIP</strong></a> ·
   <a href="https://ghaylstack.github.io/ghayl-studio/docs/ar/quickstart/"><strong>شغّل التطبيق محليًا ←</strong></a>
 </p>
