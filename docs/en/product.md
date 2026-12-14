@@ -36,3 +36,13 @@ Send the published fields in order with only their values changed. Text is limit
 GET the same route for personal rows, `?published=true` for approved schemas or `?register=true` for current approved rows. Use `before` with the last workflow request UUID for the next page of up to 100 authorized rows. The dashboard searches its loaded page. `?requestId=<UUID>` requires workflow access. Add `&baseline=true` to compare a schema revision with its parent. The draft key is returned only to the draft owner.
 
 [Operational limits](known-limitations.md) · [Migration and recovery](deployment.md) · [Research](../research/competitors.md)
+
+## Move an approved form
+
+A builder with Request and ManageDefinitions in the unit selects an approved standalone form. Open **Signed bundles and data sources** and choose **Download signed release**. Protect the JSON as internal material. Base64 encoding and the signature provide no confidentiality. The file contains the schema, labels, choices, environment, tenant, source unit, collection, release ID and edition. It excludes entries, workflow assignments, connection settings and keys. References to other collections cannot be promoted.
+
+On the destination, use **Design a form** and select an active local path that prevents self-approval. Save other edits first. Choose the file and **Verify and open draft**. Studio verifies the signature and pinned origin before creating a separate collection. Review the source details and SHA-256 in the first history entry. The local draft is editable, so check the subsequent edit history too. Submit for independent approval. No local release is overwritten. For an interrupted transfer, retry the same file as the same actor on the same path. Unchanged retries return the same request. Reconcile a conflict with an edited draft instead of retrying blindly.
+
+## Populate a choice field
+
+In a new design, select a local path, list approved sources, select an alias and load choices. Inspect the codes and both translations. **Add as choice field** copies the options into a new field. Give it bilingual labels and review the complete design before saving. Only copy public options that can appear in approved schemas and exports. The table is a snapshot. A later source change will not alter a saved release. See [operator setup](deployment.md).

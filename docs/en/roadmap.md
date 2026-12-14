@@ -10,8 +10,8 @@ Design a text field and a date field, get independent approval and verify that a
 
 Test role previews and comparisons of form versions before permitting edits.
 
-## P2 · Further evaluation
+## P2 · Bounded integrations
 
-Consider external sources after validating credential isolation and access rules.
+Signed standalone forms and fixed read-only option lists are available through [operator configuration](deployment.md). Live cross-system writes and arbitrary layouts remain outside scope.
 
 [Competitor evidence and rationale in English](../research/competitors.md) · [Known limitations](known-limitations.md)

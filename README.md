@@ -55,7 +55,7 @@ Design a text field and a date field, get independent approval and verify that a
 
 ### From field design to approved entries
 
-Design 1–12 text, date, choice or reference fields. Lists apply unit scope before a 100-row page. Dashboard search covers the loaded page. Layout restoration creates a new compatible release. No destructive rollback, arbitrary code, direct SQL, external connectors or general page designer.
+Design 1–12 text, date, choice or reference fields. Lists apply unit scope before a 100-row page. Dashboard search covers the loaded page. Layout restoration creates a new compatible release. No destructive rollback, arbitrary code, ad hoc SQL, custom HTTP requests or external writes or general page designer.
 
 ![From field design to approved entries · Fields · Preview · Approval · Entry · Register](branding/showcase/request.svg)
 

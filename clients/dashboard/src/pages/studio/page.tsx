@@ -12,6 +12,7 @@ import { useWorkflow, useWorkflowWrite } from "@/pages/workflows/hooks";
 import { StudioSummary } from "./details";
 
 import { Designer } from "./designer";
+import { Exchange } from "./exchange";
 import "./studio.css";
 import { Grid, Inputs, Preview, selectStyle } from "./renderer";
 import { fieldId, bind, blank, type Values, type Intake, type StudioField } from "./model";
@@ -51,6 +52,7 @@ function Workspace({ canBuild, operate }: { canBuild: boolean; operate: boolean 
   const [query, setQuery] = useState("");
   const [key, setKey] = useState(() => crypto.randomUUID());
   const [formId, setFormId] = useState("");
+  const [versionId, setVersionId] = useState("");
   const [draft, setDraft] = useState<Intake>();
   const [subject, setSubject] = useState("");
   const [previous, setPrevious] = useState<Intake>();
@@ -74,6 +76,7 @@ function Workspace({ canBuild, operate }: { canBuild: boolean; operate: boolean 
     setDraft(undefined);
     setKey(crypto.randomUUID());
     setFormId(id);
+    setVersionId("");
     setSubject(parent?.request.subject ?? "");
     setPrevious(parent);
     setFields(design ?? [blank()]);
@@ -113,7 +116,8 @@ function Workspace({ canBuild, operate }: { canBuild: boolean; operate: boolean 
         </form>
         {!form && <Preview fields={fields} />}
         <label>{t("subject")}<Input form={draftFormId} name="subject" value={subject} onChange={e => setSubject(e.target.value)} required dir="auto" maxLength={240} /></label>
-        <label>{t("definitions")}<select className={selectStyle} form={draftFormId} name="versionId" required defaultValue={draft?.request.versionId ?? ""}>
+        <label>{t("definitions")}<select className={selectStyle} form={draftFormId} name="versionId" required
+          value={draft?.request.versionId ?? versionId} onChange={e => setVersionId(e.target.value)}>
           <option value="">{t("productPick")}</option>
           {choices.filter(p => !draft || draft.request.versionId === p.id).map(path => <option key={path.id} value={path.id}>{path.name} · {path.version}</option>)}
         </select></label>
@@ -124,6 +128,8 @@ function Workspace({ canBuild, operate }: { canBuild: boolean; operate: boolean 
         </div>
       </div>}
     </EntityListCard>
+    {canBuild && !draft && !base && <Exchange key={key + versionId} formId={form?.id} versionId={versionId}
+      add={fields.length < 12 ? choices => setFields([...fields, { ...blank(), kind: "choice", choices }]) : undefined} />}
     {form && <EntityListCard className="min-w-0 space-y-3 p-4">
       <h2 id={registerTitleId}>{t("productRegister")} · {form.request.subject}</h2>
       <label className="block">{t("productSearch")}<Input type="search" value={query} onChange={e => setQuery(e.target.value)} /></label>

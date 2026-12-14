@@ -10,6 +10,9 @@ namespace GhaylStudio.Modules.Workflows.Features.v1.CreateIntake;
 public sealed class CreateIntakeCommandHandler(WorkflowWriter writer) : ICommandHandler<CreateIntakeCommand, Guid>
 {
     public ValueTask<Guid> Handle(CreateIntakeCommand command, CancellationToken cancellationToken)
+        => CreateAsync(command, null, cancellationToken);
+
+    internal ValueTask<Guid> CreateAsync(CreateIntakeCommand command, string? provenance, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(command);
         var ct = cancellationToken;
@@ -29,6 +32,9 @@ public sealed class CreateIntakeCommandHandler(WorkflowWriter writer) : ICommand
                     r.Id == previous.RequestId, ct).ConfigureAwait(false);
                 if (existing.VersionId != path.Id || existing.RequesterId != actor ||
                     previous.FormId != command.FormId || previous.PreviousId != command.PreviousId)
+                    throw WorkflowWriter.Conflict();
+                if (provenance != null && !await db.Decisions.AnyAsync(d => d.TenantId == tenant &&
+                    d.RequestId == existing.Id && d.Revision == 1 && d.Comment == provenance, ct).ConfigureAwait(false))
                     throw WorkflowWriter.Conflict();
                 var updated = JsonSerializer.Serialize(command.Fields);
                 if (existing.Subject == command.Subject.Trim() && JsonSerializer.Serialize(StudioPublication.Fields(previous)) == updated)
@@ -60,7 +66,7 @@ public sealed class CreateIntakeCommandHandler(WorkflowWriter writer) : ICommand
             request.SourceId = record.Id.ToString();
             db.Requests.Add(request);
             db.Intakes.Add(record);
-            writer.Record(request, "Create", "Draft");
+            writer.Record(request, "Create", "Draft", provenance);
             return request.Id;
         }, cancellationToken);
     }

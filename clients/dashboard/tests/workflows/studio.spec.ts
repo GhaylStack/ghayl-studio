@@ -23,6 +23,38 @@ for (const [language, title] of [["ar-OM", "استوديو النماذج"], ["e
 }
 
 for (const language of ["ar-OM", "en-US"]) {
+  test("Studio approved choice snapshot and signed draft import " + language, async ({ page }) => {
+    const ar = language === "ar-OM";
+    await page.setViewportSize({ width: 360, height: 812 });
+    await seedAuthedSession(page, TEST_USER);
+    await installShellMocks(page);
+    await mockJsonResponse(page, "**/api/v1/identity/permissions", ["Permissions.Workflows.Request", "Permissions.Workflows.ManageDefinitions"]);
+    await mockJsonResponse(page, "**/api/v1/workflows/definitions", [path]);
+    await mockJsonResponse(page, "**/api/v1/workflows/studio*", []);
+    await mockJsonResponse(page, "**/api/v1/workflows/studio/sources*", [{ id: "zones", kind: "Postgres" }]);
+    await mockJsonResponse(page, "**/api/v1/workflows/studio/lookup", [
+      { key: "A", english: "North", arabic: "شمال" }, { key: "B", english: "South", arabic: "جنوب" }
+    ]);
+    await page.route("**/api/v1/workflows/studio/import", route => route.fulfill({ status: 409, json: { title: "Conflict" } }));
+    await page.goto("/studio?culture=" + language);
+    await page.locator("select[name=versionId]").selectOption(id);
+    const tools = page.locator(".studio-workspace details");
+    await tools.locator("summary").click();
+    await tools.getByRole("button", { name: ar ? "عرض المصادر المعتمدة" : "List approved sources" }).click();
+    await tools.getByRole("combobox").selectOption("zones");
+    const lookup = page.waitForRequest(request => request.url().endsWith("/studio/lookup"));
+    await tools.getByRole("button", { name: ar ? "تحميل الخيارات" : "Load choices" }).click();
+    expect((await lookup).postDataJSON()).toEqual({ versionId: id, source: "zones" });
+    await expect(tools.getByRole("table")).toContainText("شمال");
+    await tools.getByRole("button", { name: ar ? "إضافة حقل اختيار" : "Add as choice field" }).click();
+    await expect(page.locator("fieldset").last().locator('input[dir="ltr"]').nth(1)).toHaveValue("North");
+    await tools.locator("input[type=file]").setInputFiles({
+      name: "invalid.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify({ payload: "test", signature: "" }))
+    });
+    await tools.getByRole("button", { name: ar ? "التحقّق وفتح مسودة" : "Verify and open draft" }).click();
+    await expect(tools.getByRole("alert")).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
+  });
   for (const width of [360, 768, 1440]) {
     for (const theme of ["light", "dark"]) {
       test(`Studio sample stays local ${language} ${width} ${theme}`, async ({ page }) => {

@@ -69,6 +69,7 @@ public sealed class WorkflowsModule : IModule
         group.MapListWorkflowDelegationsEndpoint();
         group.MapCreateIntakeEndpoint();
         group.MapListIntakesEndpoint();
+        group.MapStudioExchange();
     }
 }
 
