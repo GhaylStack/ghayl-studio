@@ -28,11 +28,18 @@ Show the questions that matter for a request. Publish changes as a separate vers
 
 ## Explore Ghayl Studio
 
-[![Ghayl Studio · Internal application builder](site/showcase/en.webp)](https://ghaylstack.github.io/ghayl-studio/index.en.html#tour)
+<p align="center">
+  <a href="https://ghaylstack.github.io/ghayl-studio/index.en.html#tour">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="site/showcase/desktop-en-dark.png">
+      <img src="site/showcase/desktop-en-light.png" width="100%" alt="Ghayl Studio · Internal application builder">
+    </picture>
+  </a>
+</p>
 
 <p align="center">
-  <a href="site/showcase/en.webp">English</a> ·
-  <a href="site/showcase/ar.webp">العربية</a> ·
+  <a href="site/showcase/desktop-en-light.png">English</a> ·
+  <a href="site/showcase/desktop-ar-light.png">العربية</a> ·
   <a href="docs/en/architecture.md">Architecture</a>
 </p>
 
