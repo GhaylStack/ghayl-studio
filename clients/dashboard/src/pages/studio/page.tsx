@@ -14,7 +14,8 @@ import { StudioSummary } from "./details";
 import { Designer } from "./designer";
 import { Exchange } from "./exchange";
 import "./studio.css";
-import { Grid, Inputs, Preview, selectStyle } from "./renderer";
+import { StudioRegister } from "./register";
+import { Inputs, Preview, selectStyle } from "./renderer";
 import { fieldId, bind, blank, type Values, type Intake, type StudioField } from "./model";
 
 function matches(row: Intake, search: string) {
@@ -41,15 +42,13 @@ export function StudioPage() {
 function Workspace({ canBuild, operate }: { canBuild: boolean; operate: boolean }) {
   const { t, i18n } = useTranslation("workflows");
   const draftFormId = useId();
-  const registerTitleId = useId();
+  const { user } = useAuth();
   const navigate = useNavigate();
   const paths = useWorkflow<Definition[]>("definitions");
   const rows = useWorkflow<Intake[]>("studio");
   const published = useWorkflow<Intake[]>("studio?published=true");
-  const register = useWorkflow<Intake[]>("studio?register=true");
   const write = useWorkflowWrite();
   const [search, setSearch] = useState("");
-  const [query, setQuery] = useState("");
   const [key, setKey] = useState(() => crypto.randomUUID());
   const [formId, setFormId] = useState("");
   const [versionId, setVersionId] = useState("");
@@ -60,10 +59,10 @@ function Workspace({ canBuild, operate }: { canBuild: boolean; operate: boolean 
   const [values, setValues] = useState<Values>(new Map());
   const [fields, setFields] = useState<StudioField[]>(() => [blank()]);
   const ar = i18n.language.startsWith("ar");
-  const error = rows.error || paths.error || published.error || register.error;
+  const error = rows.error || paths.error || published.error;
   if (error) return <div className="studio-workspace space-y-3"><div role="alert"><ErrorBand message={describe(error)} /></div>
-    <Button onClick={() => { void rows.refetch(); void paths.refetch(); void published.refetch(); void register.refetch(); }}>{t("productRetry")}</Button></div>;
-  if (!rows.data || !paths.data || !published.data || !register.data) return <p role="status">{t("loading")}</p>;
+    <Button onClick={() => { void rows.refetch(); void paths.refetch(); void published.refetch(); }}>{t("productRetry")}</Button></div>;
+  if (!rows.data || !paths.data || !published.data) return <p role="status">{t("loading")}</p>;
   const forms = published.data.filter(f => !published.data?.some(next => next.previousId === f.id));
   const form = forms.find(r => r.id === formId);
   const base = previous && !previous.formId ? previous : undefined;
@@ -72,7 +71,6 @@ function Workspace({ canBuild, operate }: { canBuild: boolean; operate: boolean 
     path.preventSelfApproval && (!base || base.request.unitId === path.unitId) && (!sourceUnit || path.unitId === sourceUnit)));
   const filtered = rows.data.filter(row => matches(row, search));
   const history = published.data.filter(r => r.collectionId === form?.collectionId);
-  const entries = register.data.filter(r => r.collectionId === form?.collectionId && matches(r, query));
 
   function select(id: string, parent?: Intake, design?: StudioField[]) {
     setDraft(undefined);
@@ -84,7 +82,6 @@ function Workspace({ canBuild, operate }: { canBuild: boolean; operate: boolean 
     setPrevious(parent);
     setFields(design ?? [blank()]);
     setValues(new Map(parent?.formId ? parent.fields.map(f => [fieldId(f), f.value ?? ""]) : []));
-    setQuery("");
     write.reset();
   }
   return <div className="studio-workspace min-w-0 space-y-5">
@@ -140,12 +137,8 @@ function Workspace({ canBuild, operate }: { canBuild: boolean; operate: boolean 
         setSourceUnits(new Map(sourceUnits).set(fieldId(field), path.unitId));
         setFields([...fields, field]);
       } : undefined} />}
-    {form && <EntityListCard className="min-w-0 space-y-3 p-4">
-      <h2 id={registerTitleId}>{t("productRegister")} · {form.request.subject}</h2>
-      <label className="block">{t("productSearch")}<Input type="search" value={query} onChange={e => setQuery(e.target.value)} /></label>
-      <Grid titleId={registerTitleId} fields={form.fields.filter(f => !f.hideFromRegister)} records={entries.map(r => r.fields)} ar={ar} />
-      {!entries.length && <p role="status">{t("empty")}</p>}
-    </EntityListCard>}
+    {form && user?.permissions.includes("Permissions.Workflows.ReadStudio") &&
+      <StudioRegister key={form.id} form={form} />}
     {operate && <EntityListCard className="space-y-3 p-4">
       <h2 className="font-medium">{t("productScope")}</h2>
       <label className="block">{t("productFilter")}<Input type="search" value={search} onChange={event => setSearch(event.target.value)} /></label>

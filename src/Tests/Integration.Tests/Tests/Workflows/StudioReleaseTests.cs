@@ -112,7 +112,11 @@ public sealed partial class WorkflowTests
         await ScopeAsync(admin, unit, reviewerId, P.Approve);
         using var reviewer = await _auth.CreateAuthenticatedClientAsync(email, TestConstants.DefaultPassword);
         var (readerId, address) = await _scenario.CreateUserAsync(admin, P.ReadStudio);
-        await ScopeAsync(admin, unit, readerId, P.ReadStudio);
+        var grant = await OrganizationScenario.PostIdAsync(admin, $"units/{unit}/grants", new
+        {
+            id = unit, userId = readerId, permission = P.ReadStudio, includeDescendants = false,
+            validFromUtc = DateTimeOffset.UtcNow.AddHours(-1)
+        });
         using var reader = await _auth.CreateAuthenticatedClientAsync(address, TestConstants.DefaultPassword);
         var path = await PathAsync(admin, unit, reviewerId, preventSelf: true);
         var code = new StudioField("Asset", "الأصل", "text", null, "asset");
@@ -139,6 +143,44 @@ public sealed partial class WorkflowTests
         var raw = await reader.GetStringAsync($"{endpoint}?register=true");
         raw.ShouldNotContain("private-sample");
         (await reader.GetFromJsonAsync<List<IntakeDto>>($"{endpoint}?register=true"))!.Single().Fields.Single().Value.ShouldBe("00017");
+
+        var search = endpoint + "/register/search";
+        var filter = new { unitId = unit, collectionId = release.CollectionId, search = "00017", page = 1 };
+        using var found = await reader.PostAsJsonAsync(search, filter);
+        found.EnsureSuccessStatusCode();
+        found.Headers.CacheControl!.NoStore.ShouldBeTrue();
+        var payload = await found.Content.ReadAsStringAsync();
+        payload.ShouldNotContain("private-sample");
+        payload.ShouldNotContain("requesterId");
+        payload.ShouldNotContain("draftKey");
+        using var document = System.Text.Json.JsonDocument.Parse(payload);
+        document.RootElement.GetProperty("total").GetInt64().ShouldBe(1);
+        document.RootElement.GetProperty("rows")[0][0].GetProperty("value").GetString().ShouldBe("00017");
+        foreach (var term in new[] { "private-sample", "Internal", "داخلي" })
+        {
+            using var hidden = await reader.PostAsJsonAsync(search, filter with { search = term });
+            hidden.EnsureSuccessStatusCode();
+            using var empty = System.Text.Json.JsonDocument.Parse(await hidden.Content.ReadAsStringAsync());
+            empty.RootElement.GetProperty("total").GetInt64().ShouldBe(0);
+            empty.RootElement.GetProperty("rows").GetArrayLength().ShouldBe(0);
+        }
+        (await reader.PostAsJsonAsync(search, filter with { page = 0 })).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await reader.PostAsJsonAsync(search, filter with { search = new string('x', 201) })).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await reviewer.PostAsJsonAsync(search, filter)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await reader.PostAsJsonAsync(search, filter with { unitId = await NewUnitAsync(admin) })).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await reader.PostAsJsonAsync(search, new { unitId = unit, collectionId = release.CollectionId, page = "two" }))
+            .StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+
+        await AddRegisterRowsAsync(unit, path, await ActorAsync(admin), release.Id);
+        var batch = filter with { search = "Batch-" };
+        using var next = await reader.PostAsJsonAsync(search, batch with { page = 2 });
+        next.EnsureSuccessStatusCode();
+        using var results = System.Text.Json.JsonDocument.Parse(await next.Content.ReadAsStringAsync());
+        results.RootElement.GetProperty("total").GetInt64().ShouldBe(26);
+        results.RootElement.GetProperty("rows").GetArrayLength().ShouldBe(1);
+        results.RootElement.GetProperty("rows")[0][0].GetProperty("value").GetString().ShouldBe("Batch-0");
+        (await admin.PostAsync($"/api/v1/organizations/units/{unit}/grants/{grant}/revoke", null)).EnsureSuccessStatusCode();
+        (await reader.PostAsJsonAsync(search, batch)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
     }
 
     [Fact]

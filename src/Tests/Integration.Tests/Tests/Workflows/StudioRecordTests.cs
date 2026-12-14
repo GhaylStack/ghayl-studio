@@ -173,4 +173,34 @@ public sealed partial class WorkflowTests
         forms.Single().Request.UnitId.ShouldBe(unit);
         (await client.GetFromJsonAsync<List<IntakeDto>>($"{Base}/studio?published=true&before={forms.Single().Request.Id}"))!.ShouldBeEmpty();
     }
+
+    private async Task AddRegisterRowsAsync(Guid unit, Guid path, Guid actor, Guid form)
+    {
+        using var scope = factory.Services.CreateScope();
+        var tenant = await scope.ServiceProvider.GetRequiredService<IMultiTenantStore<AppTenantInfo>>().GetAsync("root");
+        scope.ServiceProvider.GetRequiredService<IMultiTenantContextSetter>().MultiTenantContext = new MultiTenantContext<AppTenantInfo>(tenant);
+        var db = scope.ServiceProvider.GetRequiredService<WorkflowsDbContext>();
+        // All 26 matching values sort behind 100 newer rows. Every row has the same protected match.
+        await db.Database.ExecuteSqlAsync($"""
+            WITH fixtures AS MATERIALIZED (
+                SELECT uuidv7(make_interval(secs => n - 130)) AS request, uuidv7() AS entry, n
+                FROM generate_series(0,125) n
+            ), inserted AS (
+                INSERT INTO workflows."Requests"
+                    ("Id","TenantId","VersionId","UnitId","RequesterId","Subject","SourceType","SourceId","Status","Step","Revision","CreatedOnUtc")
+                SELECT request,'root',{path},{unit},{actor},'Equipment','GhaylStudio',entry::text,'Approved',0,4,now() FROM fixtures
+                RETURNING "Id"
+            )
+            INSERT INTO workflows."Intakes"
+                ("Id","TenantId","RequestId","SubmissionKey","RequesterId","FieldsJson","CreatedOnUtc","CollectionId","FormId","Edition")
+            SELECT entry,'root',request,uuidv7(),{actor},
+                jsonb_build_array(
+                    jsonb_build_object('English','Asset','Arabic','الأصل','Key','asset','Kind','text','Value',
+                        CASE WHEN n < 26 THEN 'Batch-' || n ELSE 'Newer-' || n END),
+                    jsonb_build_object('English','Internal','Arabic','داخلي','Key','note','Kind','text',
+                        'Value','Batch-hidden','HideFromRegister',true)),
+                now(),{form},{form},1
+            FROM fixtures JOIN inserted ON request = "Id"
+            """);
+    }
 }

@@ -149,8 +149,11 @@ test("Studio reader preview and scoped register omit protected values and keep c
   await mockJsonResponse(page, "**/api/v1/workflows/definitions", [path, { ...path, id: "other", name: "Wrong path" }]);
   await mockJsonResponse(page, "**/api/v1/workflows/studio", []);
   await mockJsonResponse(page, "**/api/v1/workflows/studio?published=true", [form]);
-  await mockJsonResponse(page, "**/api/v1/workflows/studio?register=true",
-    [{ ...form, formId: id, id: "row", fields: [{ ...code, value }] }]);
+  await page.route("**/api/v1/workflows/studio/register/search", route => {
+    const { search } = route.request().postDataJSON();
+    const rows = value.includes(search) ? [[{ ...code, value }]] : [];
+    return route.fulfill({ json: { rows, total: rows.length, pageSize: 25 } });
+  });
   await page.goto("/studio?culture=en-US");
   const select = page.getByRole("combobox", { name: "Approved form" });
   await select.selectOption(id);
@@ -160,6 +163,7 @@ test("Studio reader preview and scoped register omit protected values and keep c
   await expect(page.locator("td b")).toHaveCount(0);
   const search = page.getByRole("searchbox", { name: "Search this table" });
   await search.fill("private-sample");
+  await expect(page.getByText("Total 0 · Page 1")).toBeVisible();
   await expect(page.getByRole("cell")).toHaveCount(0);
   await search.fill("00017");
   await expect(page.getByRole("cell")).toHaveText(value);
@@ -242,5 +246,49 @@ for (const language of ["en-US", "ar-OM"]) {
     await expect(page.getByText(ar ? "لا توجد سجلات للعرض" : "No records to show", { exact: true })).toBeVisible();
     await expectReadableAction(page.getByRole("button", { name: ar ? "حفظ المسودة" : "Save draft", exact: true }));
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  });
+}
+
+for (const language of ["ar-OM", "en-US"]) {
+  test("Studio register pages, resets search and retries " + language, async ({ page }) => {
+    const ar = language === "ar-OM";
+    const field = { english: "Asset", arabic: "الأصل", kind: "text", key: "asset" };
+    const form = { id, edition: 1, collectionId: id, fields: [field], formId: null,
+      request: { id, unitId: id, versionId: id, subject: "Inventory", status: "Approved" } };
+    await seedAuthedSession(page, TEST_USER);
+    await installShellMocks(page);
+    await mockJsonResponse(page, "**/api/v1/identity/permissions", ["Permissions.Workflows.ReadStudio"]);
+    await mockJsonResponse(page, "**/api/v1/workflows/definitions", []);
+    await mockJsonResponse(page, "**/api/v1/workflows/studio", []);
+    await mockJsonResponse(page, "**/api/v1/workflows/studio?published=true", [form]);
+    const term = ar ? "معدة" : "Equipment";
+    let fail = true;
+    await page.route("**/api/v1/workflows/studio/register/search", route => {
+      const body = route.request().postDataJSON();
+      expect(body.unitId).toBe(id);
+      expect(body.collectionId).toBe(id);
+      if (body.search === term && fail) {
+        fail = false;
+        return route.fulfill({ status: 403, json: {} });
+      }
+      const value = body.search ? body.search + "-" + body.page : "Row-" + body.page;
+      return route.fulfill({ json: { rows: [[{ ...field, value }]], pageSize: 25, total: body.search ? 1 : 26 } });
+    });
+    await page.goto("/studio?culture=" + language);
+    await page.getByRole("combobox", { name: ar ? "النموذج المعتمد" : "Approved form" }).selectOption(id);
+    const next = page.getByRole("button", { name: ar ? "الصفحة التالية" : "Next page" });
+    await expect(page.getByRole("cell")).toHaveText("Row-1");
+    await next.click();
+    await expect(page.getByRole("cell")).toHaveText("Row-2");
+    await expect(next).toBeDisabled();
+    await page.getByRole("searchbox").fill(term);
+    await expect(page.getByRole("alert").first()).toBeVisible();
+    await expect(page.getByRole("cell")).toHaveCount(0);
+    await page.getByRole("button", { name: ar ? "إعادة المحاولة" : "Retry" }).click();
+    await expect(page.getByRole("cell")).toHaveText(term + "-1");
+    await expect(next).toBeDisabled();
+    await page.getByRole("searchbox").clear();
+    await expect(page.getByRole("cell")).toHaveText("Row-1");
+    await expect(next).toBeEnabled();
   });
 }
