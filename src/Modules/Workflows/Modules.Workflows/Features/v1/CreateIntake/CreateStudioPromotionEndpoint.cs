@@ -13,16 +13,20 @@ namespace GhaylStudio.Modules.Workflows.Features.v1.CreateIntake;
 
 public static class CreateStudioPromotionEndpoint
 {
-    internal static void MapStudioExchange(this IEndpointRouteBuilder endpoints)
+    internal static RouteGroupBuilder MapStudioExchange(this IEndpointRouteBuilder endpoints)
     {
         var group = endpoints.MapGroup("/studio").RequirePermission(P.ManageDefinitions);
-        group.MapGet("/export", ExportAsync).WithName("ExportStudioBundle");
-        group.MapPost("/import", ImportAsync).WithName("CreateStudioPromotion")
+        group.MapGet("/export", StudioExchange.ExportAsync).WithName("ExportStudioBundle");
+        group.MapPost("/import", StudioExchange.ImportAsync).WithName("CreateStudioPromotion")
             .WithMetadata(new Microsoft.AspNetCore.Mvc.RequestSizeLimitAttribute(180000));
-        group.MapGet("/sources", SourcesAsync).WithName("ListStudioSources");
-        group.MapPost("/lookup", LookupAsync).WithName("GetStudioOptions");
+        group.MapGet("/sources", StudioExchange.SourcesAsync).WithName("ListStudioSources");
+        group.MapPost("/lookup", StudioExchange.LookupAsync).WithName("GetStudioOptions");
+        return group;
     }
+}
 
+internal static class StudioExchange
+{
     private static async Task<IConfigurationSection> ScopeAsync(Guid unit, WorkflowWriter writer,
         IConfiguration config, CancellationToken ct)
     {
@@ -44,7 +48,7 @@ public static class CreateStudioPromotionEndpoint
         return await ScopeAsync(unit, writer, config, ct).ConfigureAwait(false);
     }
 
-    private static async Task<IResult> ExportAsync(Guid formId, WorkflowWriter writer, IConfiguration config,
+    internal static async Task<IResult> ExportAsync(Guid formId, WorkflowWriter writer, IConfiguration config,
         HttpContext context, CancellationToken ct)
     {
         context.Response.Headers.CacheControl = "no-store";
@@ -68,7 +72,7 @@ public static class CreateStudioPromotionEndpoint
         }
     }
 
-    private static async Task<IResult> ImportAsync(StudioPromotion input, WorkflowWriter writer, IConfiguration config,
+    internal static async Task<IResult> ImportAsync(StudioPromotion input, WorkflowWriter writer, IConfiguration config,
         CancellationToken ct)
     {
         var settings = await TargetAsync(input.VersionId, writer, config, ct).ConfigureAwait(false);
@@ -88,7 +92,7 @@ public static class CreateStudioPromotionEndpoint
         return Results.Ok(await new CreateIntakeCommandHandler(writer).CreateAsync(command, trace, ct).ConfigureAwait(false));
     }
 
-    private static async Task<IResult> SourcesAsync(Guid versionId, WorkflowWriter writer, IConfiguration config,
+    internal static async Task<IResult> SourcesAsync(Guid versionId, WorkflowWriter writer, IConfiguration config,
         HttpContext context, CancellationToken ct)
     {
         context.Response.Headers.CacheControl = "no-store";
@@ -98,7 +102,7 @@ public static class CreateStudioPromotionEndpoint
             .Select(s => new StudioSource(s.Key, s["Kind"]!)).ToArray());
     }
 
-    private static async Task<IResult> LookupAsync(StudioLookup input, WorkflowWriter writer, IConfiguration config,
+    internal static async Task<IResult> LookupAsync(StudioLookup input, WorkflowWriter writer, IConfiguration config,
         HttpContext context, CancellationToken ct)
     {
         context.Response.Headers.CacheControl = "no-store";

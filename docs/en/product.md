@@ -45,4 +45,4 @@ On the destination, use **Design a form** and select an active local path that p
 
 ## Populate a choice field
 
-In a new design, select a local path, list approved sources, select an alias and load choices. Inspect the codes and both translations. **Add as choice field** copies the options into a new field. Give it bilingual labels and review the complete design before saving. Only copy public options that can appear in approved schemas and exports. The table is a snapshot. A later source change will not alter a saved release. See [operator setup](deployment.md).
+In a new design, select a local path, list approved sources, select an alias and load choices. Inspect the codes and both translations. **Add as choice field** copies the options into a new field. Give it bilingual labels and review the complete design before saving. Only copy public options that can appear in approved schemas and exports. The current design stays on paths in the source unit until you remove all copied choice fields. The table is a snapshot. A later source change will not alter a saved release. See [operator setup](deployment.md).

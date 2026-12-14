@@ -94,7 +94,14 @@ public static class StudioConnectors
         return rows;
     }
 
-    private static async Task<List<StudioChoice>> HttpAsync(IConfigurationSection source, CancellationToken ct)
+    public static IReadOnlyList<StudioChoice> DecodeCatalog(ReadOnlySpan<byte> bytes)
+    {
+        if (bytes.Length > MaxBytes) throw WorkflowWriter.Conflict();
+        var rows = JsonSerializer.Deserialize<List<StudioChoice>>(bytes, Json);
+        return rows != null && ValidOptions(rows) ? rows : throw WorkflowWriter.Conflict();
+    }
+
+    private static async Task<IReadOnlyList<StudioChoice>> HttpAsync(IConfigurationSection source, CancellationToken ct)
     {
         if (!Uri.TryCreate(source["Endpoint"], UriKind.Absolute, out var uri) ||
             !IPAddress.TryParse(source["Address"], out var address) || !AllowedEndpoint(uri, address))
@@ -119,6 +126,6 @@ public static class StudioConnectors
         if (response.StatusCode != HttpStatusCode.OK || response.Content.Headers.ContentType?.MediaType != "application/json")
             throw WorkflowWriter.Conflict();
         var bytes = await response.Content.ReadAsByteArrayAsync(ct).ConfigureAwait(false);
-        return JsonSerializer.Deserialize<List<StudioChoice>>(bytes, Json) ?? throw WorkflowWriter.Conflict();
+        return DecodeCatalog(bytes);
     }
 }

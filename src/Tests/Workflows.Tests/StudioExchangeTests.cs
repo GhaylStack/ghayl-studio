@@ -1,5 +1,6 @@
 using System.Net;
 using System.Security.Cryptography;
+using System.Text.Json;
 using GhaylStudio.Framework.Core.Exceptions;
 using GhaylStudio.Modules.Workflows.Contracts.v1;
 using GhaylStudio.Modules.Workflows.Features.v1.CreateIntake;
@@ -39,6 +40,19 @@ public sealed class StudioExchangeTests
         {
             Fields = [field with { Kind = "reference", RelatedCollection = Guid.NewGuid() }]
         }, secret));
+    }
+
+    [Fact]
+    public void Https_catalog_decodes_bilingual_keys_and_rejects_unexpected_properties_offline()
+    {
+        var options = StudioConnectors.DecodeCatalog("""
+            [{"key":"r1","english":"Room one","arabic":"القاعة الأولى"},
+             {"key":"r2","english":"Room two","arabic":"القاعة الثانية"}]
+            """u8);
+        options.Count.ShouldBe(2);
+        options[1].Arabic.ShouldBe("القاعة الثانية");
+        Should.Throw<JsonException>(() => StudioConnectors.DecodeCatalog("""[{"unknown":true}]"""u8));
+        Should.Throw<CustomException>(() => StudioConnectors.DecodeCatalog(new byte[32769]));
     }
 
     [Fact]
