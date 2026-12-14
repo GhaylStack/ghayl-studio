@@ -16,12 +16,19 @@ public static class CreateStudioPromotionEndpoint
     internal static RouteGroupBuilder MapStudioExchange(this IEndpointRouteBuilder endpoints)
     {
         var group = endpoints.MapGroup("/studio").RequirePermission(P.ManageDefinitions);
+        group.AddEndpointFilter(PreventCaching);
         group.MapGet("/export", StudioExchange.ExportAsync).WithName("ExportStudioBundle");
         group.MapPost("/import", StudioExchange.ImportAsync).WithName("CreateStudioPromotion")
             .WithMetadata(new Microsoft.AspNetCore.Mvc.RequestSizeLimitAttribute(180000));
         group.MapGet("/sources", StudioExchange.SourcesAsync).WithName("ListStudioSources");
         group.MapPost("/lookup", StudioExchange.LookupAsync).WithName("GetStudioOptions");
         return group;
+    }
+
+    private static ValueTask<object?> PreventCaching(EndpointFilterInvocationContext invocation, EndpointFilterDelegate next)
+    {
+        invocation.HttpContext.Response.Headers.CacheControl = "no-store";
+        return next(invocation);
     }
 }
 
@@ -48,10 +55,9 @@ internal static class StudioExchange
         return await ScopeAsync(unit, writer, config, ct).ConfigureAwait(false);
     }
 
-    internal static async Task<IResult> ExportAsync(Guid formId, WorkflowWriter writer, IConfiguration config,
-        HttpContext context, CancellationToken ct)
+    internal static async Task<StudioBundle> ExportAsync(Guid formId, WorkflowWriter writer, IConfiguration config,
+        CancellationToken ct)
     {
-        context.Response.Headers.CacheControl = "no-store";
         var tenant = writer.Access.Tenant;
         var row = await (from f in writer.Db.Intakes.AsNoTracking()
                          join r in writer.Db.Requests.AsNoTracking() on f.RequestId equals r.Id
@@ -64,7 +70,7 @@ internal static class StudioExchange
             row.Form.Edition, row.Subject, StudioPublication.Fields(row.Form));
         try
         {
-            return Results.Ok(StudioBundles.Sign(release, settings["SigningKey"] ?? throw WorkflowWriter.Missing()));
+            return StudioBundles.Sign(release, settings["SigningKey"] ?? throw WorkflowWriter.Missing());
         }
         catch (Exception ex) when (ex is CryptographicException or FormatException or ArgumentException)
         {
@@ -72,7 +78,7 @@ internal static class StudioExchange
         }
     }
 
-    internal static async Task<IResult> ImportAsync(StudioPromotion input, WorkflowWriter writer, IConfiguration config,
+    internal static async Task<Guid> ImportAsync(StudioPromotion input, WorkflowWriter writer, IConfiguration config,
         CancellationToken ct)
     {
         var settings = await TargetAsync(input.VersionId, writer, config, ct).ConfigureAwait(false);
@@ -89,23 +95,21 @@ internal static class StudioExchange
         var digest = SHA256.HashData(Convert.FromBase64String(input.Bundle.Payload));
         var command = new CreateIntakeCommand(input.VersionId, new Guid(digest.AsSpan(0, 16)), release.Subject, null, release.Fields);
         var trace = $"Studio v1 {origin}/{sourceUnit:D}/{release.FormId:D} edition {release.Edition} SHA256 {Convert.ToHexString(digest)}";
-        return Results.Ok(await new CreateIntakeCommandHandler(writer).CreateAsync(command, trace, ct).ConfigureAwait(false));
+        return await new CreateIntakeCommandHandler(writer).CreateAsync(command, trace, ct).ConfigureAwait(false);
     }
 
-    internal static async Task<IResult> SourcesAsync(Guid versionId, WorkflowWriter writer, IConfiguration config,
-        HttpContext context, CancellationToken ct)
+    internal static async Task<StudioSource[]> SourcesAsync(Guid versionId, WorkflowWriter writer, IConfiguration config,
+        CancellationToken ct)
     {
-        context.Response.Headers.CacheControl = "no-store";
         var settings = await TargetAsync(versionId, writer, config, ct).ConfigureAwait(false);
-        return Results.Ok(settings.GetSection("Sources").GetChildren()
+        return settings.GetSection("Sources").GetChildren()
             .Where(s => StudioBundles.Identifier(s.Key) && s["Kind"] is "Postgres" or "Https")
-            .Select(s => new StudioSource(s.Key, s["Kind"]!)).ToArray());
+            .Select(s => new StudioSource(s.Key, s["Kind"]!)).ToArray();
     }
 
-    internal static async Task<IResult> LookupAsync(StudioLookup input, WorkflowWriter writer, IConfiguration config,
-        HttpContext context, CancellationToken ct)
+    internal static async Task<IReadOnlyList<StudioChoice>> LookupAsync(StudioLookup input, WorkflowWriter writer, IConfiguration config,
+        CancellationToken ct)
     {
-        context.Response.Headers.CacheControl = "no-store";
         if (!StudioBundles.Identifier(input.Source)) throw WorkflowWriter.Missing();
         var settings = await TargetAsync(input.VersionId, writer, config, ct).ConfigureAwait(false);
         var source = settings.GetSection($"Sources:{input.Source}");
@@ -113,6 +117,6 @@ internal static class StudioExchange
         var options = await StudioConnectors.ReadAsync(config, source, writer.Access.Tenant, Guid.Parse(settings.Key), ct)
             .ConfigureAwait(false);
         await TargetAsync(input.VersionId, writer, config, ct).ConfigureAwait(false);
-        return Results.Ok(options);
+        return options;
     }
 }
