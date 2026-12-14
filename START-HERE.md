@@ -1,6 +1,6 @@
 # Ghayl Studio · غيل ستوديو
 
-[جرّب في المتصفّح](https://ghaylstack.github.io/ghayl-studio/#tour) · [Try in browser](https://ghaylstack.github.io/ghayl-studio/index.en.html#tour) · [المصدر · Source ZIP](https://github.com/GhaylStack/ghayl-studio/archive/refs/heads/codex/ghayl-experience.zip)
+[جرّب في المتصفّح](https://ghaylstack.github.io/ghayl-studio/#tour) · [Try in browser](https://ghaylstack.github.io/ghayl-studio/index.en.html#tour) · [المصدر · Source ZIP](https://github.com/GhaylStack/ghayl-studio/archive/refs/heads/preview.zip)
 
 ## العربية
 
