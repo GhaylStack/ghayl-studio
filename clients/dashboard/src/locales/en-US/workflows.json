@@ -120,6 +120,7 @@
   "productPrevious": "Current publication",
   "productCorrect": "Correct entry",
   "productUnit": "Only your approved records in the same unit can be linked.",
+  "registerRecorded": "Search uses the field and choice labels recorded with each entry. Earlier labels appear under the current headings.",
   "registerCount": "Total {{total}} · Page {{page}}",
   "registerBack": "Previous page",
   "registerNext": "Next page",

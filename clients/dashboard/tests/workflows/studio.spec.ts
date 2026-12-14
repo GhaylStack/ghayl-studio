@@ -252,7 +252,10 @@ for (const language of ["en-US", "ar-OM"]) {
 for (const language of ["ar-OM", "en-US"]) {
   test("Studio register pages, resets search and retries " + language, async ({ page }) => {
     const ar = language === "ar-OM";
-    const field = { english: "Asset", arabic: "الأصل", kind: "text", key: "asset" };
+    const field = { english: "Asset", arabic: "الأصل", kind: "choice", key: "asset",
+      choices: [{ key: "ok", english: "Available", arabic: "متاح" }] };
+    const earlier = { ...field, english: "Equipment", arabic: "معدة", value: "ok",
+      choices: [{ key: "ok", english: "Ready", arabic: "جاهز" }] };
     const form = { id, edition: 1, collectionId: id, fields: [field], formId: null,
       request: { id, unitId: id, versionId: id, subject: "Inventory", status: "Approved" } };
     await seedAuthedSession(page, TEST_USER);
@@ -267,25 +270,28 @@ for (const language of ["ar-OM", "en-US"]) {
       const body = route.request().postDataJSON();
       expect(body.unitId).toBe(id);
       expect(body.collectionId).toBe(id);
+      if (body.search) expect(body.page).toBe(1);
       if (body.search === term && fail) {
         fail = false;
         return route.fulfill({ status: 403, json: {} });
       }
-      const value = body.search ? body.search + "-" + body.page : "Row-" + body.page;
-      return route.fulfill({ json: { rows: [[{ ...field, value }]], pageSize: 25, total: body.search ? 1 : 26 } });
+      const row = body.search ? earlier : { ...field, value: body.page === 2 ? "ok" : "Row-1" };
+      return route.fulfill({ json: { rows: [[row]], pageSize: 25, total: body.search ? 1 : 26 } });
     });
     await page.goto("/studio?culture=" + language);
     await page.getByRole("combobox", { name: ar ? "النموذج المعتمد" : "Approved form" }).selectOption(id);
     const next = page.getByRole("button", { name: ar ? "الصفحة التالية" : "Next page" });
     await expect(page.getByRole("cell")).toHaveText("Row-1");
     await next.click();
-    await expect(page.getByRole("cell")).toHaveText("Row-2");
+    await expect(page.getByRole("cell")).toHaveText(ar ? "متاح" : "Available");
     await expect(next).toBeDisabled();
     await page.getByRole("searchbox").fill(term);
     await expect(page.getByRole("alert").first()).toBeVisible();
     await expect(page.getByRole("cell")).toHaveCount(0);
     await page.getByRole("button", { name: ar ? "إعادة المحاولة" : "Retry" }).click();
-    await expect(page.getByRole("cell")).toHaveText(term + "-1");
+    await expect(page.getByRole("cell")).toContainText(term);
+    await expect(page.getByRole("cell")).toContainText(ar ? "جاهز" : "Ready");
+    await expect(page.getByRole("cell")).not.toContainText(ar ? "متاح" : "Available");
     await expect(next).toBeDisabled();
     await page.getByRole("searchbox").clear();
     await expect(page.getByRole("cell")).toHaveText("Row-1");

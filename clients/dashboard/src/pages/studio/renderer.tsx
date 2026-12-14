@@ -39,13 +39,17 @@ export function Inputs({ fields, values, change, rows, ar, preview = false }: {
   </div>;
 }
 
-export function Grid({ titleId, fields, records, ar }: { titleId: string; fields: StudioField[]; records: StudioField[][]; ar: boolean }) {
+export function Grid({ titleId, fields, records, ar, recorded }: { recorded?: boolean; titleId: string; fields: StudioField[]; records: StudioField[][]; ar: boolean }) {
   return <div className="overflow-x-auto" dir={ar ? "rtl" : "ltr"}>
     <table aria-labelledby={titleId} lang={ar ? "ar" : "en"} className="w-full text-start text-sm">
       <thead className="bg-muted"><tr>{fields.map((f, index) => <th scope="col" className="p-2 text-start" key={fieldId(f)}><FieldLabel field={f} ar={ar} index={index} /></th>)}</tr></thead>
       <tbody>{records.map((row, i) => <tr className="border-b" key={i}>{fields.map(f => {
         const cell = row.find(item => fieldId(item) === fieldId(f));
-        return <td className="max-w-64 break-words p-2" key={fieldId(f)}><bdi>{cell ? display({ ...f, value: cell.value }, ar) : "—"}</bdi></td>;
+        const label = ar ? "arabic" : "english";
+        return <td className="max-w-64 break-words p-2" key={fieldId(f)}>
+          {recorded && cell && cell[label] !== f[label] && <small className="block"><bdi>{cell[label]}</bdi></small>}
+          <bdi>{cell ? display(recorded ? cell : { ...f, value: cell.value }, ar) : "—"}</bdi>
+        </td>;
       })}</tr>)}</tbody>
     </table>
   </div>;

@@ -36,6 +36,7 @@ export function StudioRegister({ form }: { form: Intake }) {
   const data = busy || result.error ? undefined : result.data;
   return <EntityListCard className="min-w-0 space-y-3 p-4">
     <h2 id={title}>{t("productRegister")} · {form.request.subject}</h2>
+    <p className="text-sm text-muted-foreground">{t("registerRecorded")}</p>
     <label className="block">{t("productSearch")}
       <Input type="search" maxLength={200} value={input}
         onChange={event => { setInput(event.target.value); setPage(1); }} />
@@ -46,7 +47,7 @@ export function StudioRegister({ form }: { form: Intake }) {
       <Button type="button" onClick={() => void result.refetch()}>{t("productRetry")}</Button>
     </div>}
     {data && <>
-      <Grid titleId={title} fields={form.fields.filter(f => !f.hideFromRegister)}
+      <Grid recorded titleId={title} fields={form.fields.filter(f => !f.hideFromRegister)}
         records={data.rows} ar={i18n.language.startsWith("ar")} />
       {!data.rows.length && <p role="status">{t("empty")}</p>}
       <div className="flex flex-wrap items-center gap-3">
