@@ -13,6 +13,7 @@ A unit can publish an approved bilingual form and validate incoming entries agai
 
 <p align="center">
   <a href="https://ghaylstack.github.io/ghayl-studio/index.en.html#modules">Features</a> ·
+  <a href="https://ghaylstack.github.io/ghayl-studio/index.en.html#case">Decision exercise</a> ·
   <a href="https://ghaylstack.github.io/ghayl-studio/index.en.html#architecture">Architecture</a> ·
   <a href="https://ghaylstack.github.io/ghayl-studio/docs/en/">Developer handbook</a> ·
   <a href="START-HERE.md">Offline setup</a>
@@ -22,7 +23,7 @@ A unit can publish an approved bilingual form and validate incoming entries agai
   <a href="https://github.com/GhaylStack/ghayl-studio/actions/workflows/ci.yml"><img alt="Product CI · Pull requests" src="https://github.com/GhaylStack/ghayl-studio/actions/workflows/ci.yml/badge.svg?event=pull_request"></a>
 </p>
 
-<p align="center"><strong>English</strong> · <a href="README.ar.md">العربية</a> · <a href="RELEASE-CHECKLIST.md">Development preview</a></p>
+<p align="center"><strong>English</strong> · <a href="README.ar.md">العربية</a> · <a href="RELEASE-CHECKLIST.md">Release checklist</a></p>
 
 ## Explore Ghayl Studio
 
@@ -51,14 +52,14 @@ Design a text field and a date field, get independent approval and verify that a
 | Fields | Use bilingual labels for text, dates, choices and references |
 | Preview | Try sample entries without creating a live request |
 | Publication | Keep the active version available during review |
-| Register | Search the loaded page of approved entries |
+| Register | Search approved entries across the authorized collection |
 | Revisions | Restore a compatible layout as a new release |
 
 [User guide](docs/en/product.md) · [Current limits](docs/en/known-limitations.md) · [Roadmap](docs/en/roadmap.md)
 
 ### From field design to approved entries
 
-Design 1–12 text, date, choice or reference fields. Lists apply unit scope before a 100-row page. Dashboard search covers the loaded page. Layout restoration creates a new compatible release. No destructive rollback, arbitrary code, ad hoc SQL, custom HTTP requests or external writes or general page designer.
+Design 1–12 text, date, choice or reference fields. Personal filters cover the loaded page of up to 100 rows. Shared register search checks the authorized collection before returning 25 matches per page. Layout restoration creates a new compatible release. No destructive rollback, arbitrary code, ad hoc SQL, custom HTTP requests or external writes or general page designer.
 
 ![From field design to approved entries · Fields · Preview · Approval · Entry · Register](branding/showcase/request.svg)
 
