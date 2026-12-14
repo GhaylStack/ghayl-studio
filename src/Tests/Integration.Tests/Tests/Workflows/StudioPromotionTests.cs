@@ -3,6 +3,7 @@ using GhaylStudio.Modules.Workflows.Contracts.v1;
 using Integration.Tests.Infrastructure;
 using Integration.Tests.Infrastructure.Extensions;
 using Microsoft.Extensions.Configuration;
+using Npgsql;
 using P = GhaylStudio.Modules.Workflows.Contracts.WorkflowPermissions;
 
 namespace Integration.Tests.Tests.Workflows;
@@ -24,6 +25,8 @@ public sealed partial class WorkflowTests
         using var signer = ECDsa.Create(ECCurve.NamedCurves.nistP256);
         var source = $"Studio:Units:{from:D}:";
         var dest = $"Studio:Units:{to:D}:";
+        var connection = config["DatabaseOptions:ConnectionString"]!;
+        var alias = $"Studio{to:N}";
         var settings = new Dictionary<string, string>
         {
             [source + "Tenant"] = TestConstants.RootTenantId,
@@ -74,6 +77,40 @@ public sealed partial class WorkflowTests
             (await admin.PostAsJsonAsync(lookup, new StudioLookup(target, "zones"))).StatusCode.ShouldBe(HttpStatusCode.Conflict);
             (await admin.PostAsJsonAsync(lookup, new { versionId = target, source = "zones", sql = "ignored" }))
                 .StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+            await using var fixture = new NpgsqlConnection(connection);
+            await fixture.OpenAsync();
+            await using var setup = fixture.CreateCommand();
+            setup.CommandText = """
+                CREATE SCHEMA studio_lookup;
+                CREATE TABLE studio_lookup.options(tenant_id text, unit_id uuid, code text, label_en text, label_ar text);
+                """;
+            await setup.ExecuteNonQueryAsync();
+            try
+            {
+                setup.CommandText = """
+                    INSERT INTO studio_lookup.options VALUES
+                    ('root', $1, 'north', 'North', 'شمال'), ('root', $1, 'south', 'South', 'جنوب'),
+                    ('other', $1, 'foreign', 'Other', 'آخر'), ('root', $2, 'wrong', 'Wrong unit', 'وحدة أخرى')
+                    """;
+                setup.Parameters.AddWithValue(to);
+                setup.Parameters.AddWithValue(from);
+                await setup.ExecuteNonQueryAsync();
+                config[dest + "Sources:zones:Kind"] = "Postgres";
+                config[dest + "Sources:zones:ConnectionName"] = alias;
+                config["ConnectionStrings:" + alias] = connection;
+                var response = await admin.PostAsJsonAsync(lookup, new StudioLookup(target, "zones"));
+                response.EnsureSuccessStatusCode();
+                var choices = await response.Content.ReadFromJsonAsync<StudioChoice[]>();
+                choices!.Select(c => c.Key).ShouldBe(["north", "south"]);
+            }
+            finally
+            {
+                config[dest + "Sources:zones:ConnectionName"] = null;
+                config["ConnectionStrings:" + alias] = null;
+                setup.Parameters.Clear();
+                setup.CommandText = "DROP TABLE studio_lookup.options; DROP SCHEMA studio_lookup;";
+                await setup.ExecuteNonQueryAsync();
+            }
         }
         finally
         {
