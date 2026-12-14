@@ -161,6 +161,8 @@ test("Studio reader preview and scoped register omit protected values and keep c
   await expect(page.locator("select[name=versionId] option")).toHaveCount(2);
   await expect(page.getByRole("cell")).toHaveText(value);
   await expect(page.locator("td b")).toHaveCount(0);
+  const column = page.getByRole("combobox", { name: "Search in" });
+  await expect(column.locator("option")).toHaveCount(2);
   const search = page.getByRole("searchbox", { name: "Search this table" });
   await search.fill("private-sample");
   await expect(page.getByText("Total 0 · Page 1")).toBeVisible();
@@ -285,6 +287,14 @@ for (const language of ["ar-OM", "en-US"]) {
     await next.click();
     await expect(page.getByRole("cell")).toHaveText(ar ? "متاح" : "Available");
     await expect(next).toBeDisabled();
+    const column = page.getByRole("combobox", { name: ar ? "نطاق البحث" : "Search in" });
+    const scoped = page.waitForRequest(r => r.url().endsWith("/studio/register/search") &&
+      r.postDataJSON().fieldKey === "asset");
+    await column.selectOption("asset");
+    expect((await scoped).postDataJSON()).toMatchObject({ page: 1, search: "", fieldKey: "asset" });
+    await expect(page.getByRole("cell")).toHaveText("Row-1");
+    await column.selectOption("");
+    await expect(page.getByRole("cell")).toHaveText("Row-1");
     await page.getByRole("searchbox").fill(term);
     await expect(page.getByRole("alert").first()).toBeVisible();
     await expect(page.getByRole("cell")).toHaveCount(0);

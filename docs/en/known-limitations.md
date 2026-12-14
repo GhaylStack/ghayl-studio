@@ -1,6 +1,6 @@
 # Known limitations
 
-Design 1–12 text, date, choice or reference fields. Lists apply unit scope before a 100-row page. Dashboard search covers the loaded page. Layout restoration creates a new compatible release. No destructive rollback, arbitrary code, ad hoc SQL, custom HTTP requests or external writes or general page designer.
+Design 1–12 text, date, choice or reference fields. Personal record filtering covers the loaded page of up to 100 authorized rows. The shared register searches all authorized current entries in the selected unit and collection before returning 25 matches per page. Large collections require a scan for the exact total. Layout restoration creates a new compatible release. No destructive rollback, arbitrary code, ad hoc SQL, custom HTTP requests or external writes or general page designer.
 
 ## Access boundary
 

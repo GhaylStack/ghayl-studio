@@ -1,4 +1,7 @@
 {
+  "registerColumn": "Search in",
+  "registerAll": "Entire register",
+  "registerColumnHelp": "Search only the recorded value or selected option in this column. Clear the text to include every row with this column.",
   "productSourceUnit": "Paths are limited to the source unit. Remove the copied fields to choose a different unit.",
   "productExchange": "Signed bundles and data sources",
   "productExportHelp": "Only the approved standalone schema is exported. Entries and credentials stay here.",

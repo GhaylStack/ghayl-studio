@@ -16,12 +16,32 @@ public sealed class StudioRegisterTests
             StudioField[] fields =
             [
                 new("Equipment", "المعدات", "text", i < 100 ? $"Code-{i}" : $"Batch-{i}"),
-                new("Condition", "الحالة", "choice", "ok", Choices:
+                new("Condition", "الحالة", "choice", "ok", "state", Choices:
                     [new("ok", "Ready", "جاهز"), new("bad", "Broken", "تالف")]),
                 new("Confidential", "داخلي", "text", "private-sample", HideFromRegister: true)
             ];
             yield return (Guid.Empty, "Inspection", JsonSerializer.Serialize(fields));
         }
+    }
+
+    [Theory]
+    [InlineData("Equipment", "Batch-", 26)]
+    [InlineData("Equipment", "Inspection", 0)]
+    [InlineData("Equipment", "Equipment", 0)]
+    [InlineData("state", "Batch-", 0)]
+    [InlineData("state", "جاهز", 126)]
+    [InlineData("state", "READY", 126)]
+    [InlineData("state", "Broken", 0)]
+    [InlineData("state", "", 126)]
+    [InlineData("Confidential", "private-sample", 0)]
+    [InlineData("Confidential", "", 0)]
+    [InlineData("missing", "", 0)]
+    public async Task Column_search_counts_only_matching_public_values_before_paging(string key, string term, int expected)
+    {
+        var result = await StudioRegisterPage.ReadAsync(Records(), term, 2, key, TestContext.Current.CancellationToken);
+        result.Total.ShouldBe(expected);
+        result.Rows.Count.ShouldBe(Math.Clamp(expected - 25, 0, 25));
+        result.Rows.SelectMany(r => r).ShouldNotContain(f => f.HideFromRegister);
     }
 
     [Fact]

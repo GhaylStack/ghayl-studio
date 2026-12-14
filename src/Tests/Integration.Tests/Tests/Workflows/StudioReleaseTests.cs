@@ -156,6 +156,18 @@ public sealed partial class WorkflowTests
         using var document = System.Text.Json.JsonDocument.Parse(payload);
         document.RootElement.GetProperty("total").GetInt64().ShouldBe(1);
         document.RootElement.GetProperty("rows")[0][0].GetProperty("value").GetString().ShouldBe("00017");
+        var scoped = new { filter.unitId, filter.collectionId, filter.search, filter.page, fieldKey = "asset" };
+        foreach (var (key, term, expected) in new[] { ("asset", "00017", 1), ("asset", "Asset", 0),
+            ("note", "private-sample", 0), ("note", "", 0), ("unknown", "", 0) })
+        {
+            using var response = await reader.PostAsJsonAsync(search, scoped with { fieldKey = key, search = term });
+            response.EnsureSuccessStatusCode();
+            using var json = System.Text.Json.JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+            json.RootElement.GetProperty("total").GetInt64().ShouldBe(expected);
+            json.RootElement.GetProperty("rows").GetArrayLength().ShouldBe(expected);
+        }
+        (await reader.PostAsJsonAsync(search, scoped with { fieldKey = new string('x', 65) }))
+            .StatusCode.ShouldBe(HttpStatusCode.BadRequest);
         foreach (var term in new[] { "private-sample", "Internal", "داخلي" })
         {
             using var hidden = await reader.PostAsJsonAsync(search, filter with { search = term });

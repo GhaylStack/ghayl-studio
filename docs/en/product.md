@@ -33,7 +33,7 @@ POST `/api/v1/workflows/studio` accepts `versionId` (workflow), `submissionKey`,
 
 Send the published fields in order with only their values changed. Text is limited to 300 characters. Use ISO dates, stable choice keys and UUID references. Omitted optional values and hidden values must be null. A choice has 2–20 options. The server compares the entire definition, validates the unit, and checks the current parent again under the workflow transaction lock at final approval.
 
-GET the same route for personal rows, `?published=true` for approved schemas or `?register=true` for current approved rows. Use `before` with the last workflow request UUID for the next page of up to 100 authorized rows. The dashboard searches its loaded page. `?requestId=<UUID>` requires workflow access. Add `&baseline=true` to compare a schema revision with its parent. The draft key is returned only to the draft owner.
+GET the same route for personal rows, `?published=true` for approved schemas or `?register=true` for current approved rows. Use `before` with the last workflow request UUID for the next page of up to 100 authorized rows. The filter on personal records searches the loaded page. The shared register uses a separate search endpoint. `?requestId=<UUID>` requires workflow access. Add `&baseline=true` to compare a schema revision with its parent. The draft key is returned only to the draft owner.
 
 [Operational limits](known-limitations.md) · [Migration and recovery](deployment.md) · [Research](../research/competitors.md)
 
@@ -49,4 +49,10 @@ In a new design, select a local path, list approved sources, select an alias and
 
 ## Search this table
 
-Choose a unit and form. Search the register with up to 200 characters. The server applies read permissions and searches visible values before pagination in groups of 25. Hidden values cannot produce matches. Recorded field and option labels appear under current headings. Clear the search to return to the table.
+Choose the approved form for your unit. Enter up to 200 characters. The server checks read access and searches before dividing results into pages of 25. Hidden values cannot produce matches. Recorded field and option labels appear under current headings.
+
+1. In **Search in**, leave **Entire register** selected to match a record ID, subject, recorded field label, value or selected option label. A search for “Ready” can also find a record whose subject contains that word.
+2. Choose the **Condition** column and search for “Ready” or “جاهز”. The search now checks only that column’s value and its selected option’s recorded labels in either language. A renamed field keeps its original key. An older entry may still show the earlier wording.
+3. Change the column to return to page one. Clearing the text keeps the selected column and includes rows where that column exists, even if blank. Choose **Entire register** as well to include older rows created before the column was added.
+
+For an API client, POST `/api/v1/workflows/studio/register/search` with `unitId`, `collectionId`, `search`, a one-based `page` and optional `fieldKey`. Copy the exact key from the approved field, or its English label for a legacy field without a key. Omit the key for the whole register. Keys must contain 1–64 characters. Unknown and hidden keys return zero matches. The filter narrows rows, while each match still returns all its public columns.

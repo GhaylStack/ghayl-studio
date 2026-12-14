@@ -1,5 +1,11 @@
 # Ghayl Studio | منشئ التطبيقات الداخلية
 
+## Generated registers · 14 December 2026
+
+[Budibase screens](https://docs.budibase.com/docs/screens) describes generating a table or form from a data source. Studio uses the approved form definition to populate the search selector. The server resolves a selected key against the public fields on each entry before counting matches. This supports renamed columns while excluding protected values. No competitor runtime was tested.
+
+تشرح وثائق Budibase توليد جدول أو نموذج من مصدر بيانات. يستمد ستوديو قائمة أعمدة البحث من النموذج المعتمد، ويتحقق الخادم من تطابق المفتاح مع حقول السجل الظاهرة قبل حساب النتائج. يحافظ ذلك على البحث بعد تغيير اسم العمود ويستبعد القيم المحجوبة. اقتصرت المقارنة على الوثائق.
+
 ## Product decision
 
 An operations lead needs a working internal register without waiting for a custom application. A publisher needs to inspect the proposed changes. Staff need a stable data-entry screen while the builder experiments. Start with a schema that produces a real form and searchable table, then make publication a deliberate, reversible action.
