@@ -13,6 +13,7 @@
 
 <p align="center" dir="rtl">
   <a href="https://ghaylstack.github.io/ghayl-studio/#modules">المميزات</a> ·
+  <a href="https://ghaylstack.github.io/ghayl-studio/#case">جرّب قرارًا</a> ·
   <a href="https://ghaylstack.github.io/ghayl-studio/#architecture">بنية النظام</a> ·
   <a href="https://ghaylstack.github.io/ghayl-studio/docs/ar/">دليل المطوّر</a> ·
   <a href="START-HERE.md">التجربة دون اتصال</a>
@@ -22,7 +23,7 @@
   <a href="https://github.com/GhaylStack/ghayl-studio/actions/workflows/ci.yml"><img alt="اختبارات طلبات المراجعة" src="https://github.com/GhaylStack/ghayl-studio/actions/workflows/ci.yml/badge.svg?event=pull_request"></a>
 </p>
 
-<p align="center"><strong>العربية</strong> · <a href="README.md">English</a> · <a href="RELEASE-CHECKLIST.md">نسخة تطويرية</a></p>
+<p align="center"><strong>العربية</strong> · <a href="README.md">English</a> · <a href="RELEASE-CHECKLIST.md">قائمة الإصدار</a></p>
 
 <div dir="rtl" lang="ar">
 
@@ -53,14 +54,14 @@
 | الحقول | سمِّ حقول النص والتاريخ والاختيار والربط باللغتين |
 | المعاينة | جرّب إدخالات نموذجية دون إنشاء طلب فعلي |
 | النشر | أبقِ الإصدار المعتمد متاحًا أثناء المراجعة |
-| السجل | ابحث في الصفحة المحمّلة من الإدخالات المعتمدة |
+| السجل | ابحث في الإدخالات المعتمدة عبر المجموعة المصرّح بها |
 | الإصدارات | استعد تخطيطًا متوافقًا في إصدار جديد |
 
 [دليل الاستخدام](docs/ar/product.md) · [القيود الحالية](docs/ar/known-limitations.md) · [خطة التطوير](docs/ar/roadmap.md)
 
 ### من تصميم الحقول إلى السجل المعتمد
 
-صمّم من حقل واحد إلى ١٢ حقلًا نصيًا أو تاريخيًا أو للاختيار أو الربط. يُطبّق نطاق الوحدة قبل حد المئة، ويقتصر بحث اللوحة على الصفحة المحمّلة. تنشئ استعادة التخطيط إصدارًا متوافقًا جديدًا. لا يدعم ستوديو التراجع المتلف للبيانات أو تشغيل الشيفرة أو استعلامات SQL المباشرة أو الموصلات الخارجية أو التصميم العام للصفحات.
+صمّم من حقل واحد إلى ١٢ حقلًا نصيًا أو تاريخيًا أو للاختيار أو الربط. تعمل مرشّحات السجلات الشخصية على الصفحة المحمّلة حتى ١٠٠ صف. يبحث السجل المشترك في المجموعة المصرّح بها قبل عرض ٢٥ نتيجة لكل صفحة. تنشئ استعادة التخطيط إصدارًا متوافقًا جديدًا. لا يدعم ستوديو التراجع المتلف للبيانات أو تشغيل الشيفرة أو استعلامات SQL المباشرة أو الموصلات الخارجية أو التصميم العام للصفحات.
 
 ![من تصميم الحقول إلى السجل المعتمد · الحقول · المعاينة · الاعتماد · الإدخال · السجل](branding/showcase/request-ar.svg)
 
