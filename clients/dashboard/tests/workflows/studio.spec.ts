@@ -29,8 +29,9 @@ for (const language of ["ar-OM", "en-US"]) {
     await seedAuthedSession(page, TEST_USER);
     await installShellMocks(page);
     await mockJsonResponse(page, "**/api/v1/identity/permissions", ["Permissions.Workflows.Request", "Permissions.Workflows.ManageDefinitions"]);
-    await mockJsonResponse(page, "**/api/v1/workflows/definitions", [path]);
     await mockJsonResponse(page, "**/api/v1/workflows/studio*", []);
+    const otherId = "00000000-0000-0000-0000-000000000082";
+    await mockJsonResponse(page, "**/api/v1/workflows/definitions", [path, { ...path, id: otherId, unitId: otherId, name: "Other unit" }]);
     await mockJsonResponse(page, "**/api/v1/workflows/studio/sources*", [{ id: "zones", kind: "Postgres" }]);
     await mockJsonResponse(page, "**/api/v1/workflows/studio/lookup", [
       { key: "A", english: "North", arabic: "شمال" }, { key: "B", english: "South", arabic: "جنوب" }
@@ -38,6 +39,8 @@ for (const language of ["ar-OM", "en-US"]) {
     await page.route("**/api/v1/workflows/studio/import", route => route.fulfill({ status: 409, json: { title: "Conflict" } }));
     await page.goto("/studio?culture=" + language);
     await page.locator("select[name=versionId]").selectOption(id);
+    const otherPath = page.locator('select[name=versionId] option[value="' + otherId + '"]');
+    await expect(otherPath).toHaveCount(1);
     const tools = page.locator(".studio-workspace details");
     await tools.locator("summary").click();
     await tools.getByRole("button", { name: ar ? "عرض المصادر المعتمدة" : "List approved sources" }).click();
@@ -48,11 +51,14 @@ for (const language of ["ar-OM", "en-US"]) {
     await expect(tools.getByRole("table")).toContainText("شمال");
     await tools.getByRole("button", { name: ar ? "إضافة حقل اختيار" : "Add as choice field" }).click();
     await expect(page.locator("fieldset").last().locator('input[dir="ltr"]').nth(1)).toHaveValue("North");
+    await expect(otherPath).toHaveCount(0);
     await tools.locator("input[type=file]").setInputFiles({
       name: "invalid.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify({ payload: "test", signature: "" }))
     });
     await tools.getByRole("button", { name: ar ? "التحقّق وفتح مسودة" : "Verify and open draft" }).click();
     await expect(tools.getByRole("alert")).toBeVisible();
+    await page.locator("fieldset").last().getByRole("button", { name: ar ? "إزالة الحقل" : "Remove field", exact: true }).click();
+    await expect(otherPath).toHaveCount(1);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
   });
   for (const width of [360, 768, 1440]) {

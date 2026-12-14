@@ -1,4 +1,5 @@
 {
+  "productSourceUnit": "Paths are limited to the source unit. Remove the copied fields to choose a different unit.",
   "productExchange": "Signed bundles and data sources",
   "productExportHelp": "Only the approved standalone schema is exported. Entries and credentials stay here.",
   "productExport": "Download signed release",

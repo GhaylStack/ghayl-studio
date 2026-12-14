@@ -53,6 +53,7 @@ function Workspace({ canBuild, operate }: { canBuild: boolean; operate: boolean 
   const [key, setKey] = useState(() => crypto.randomUUID());
   const [formId, setFormId] = useState("");
   const [versionId, setVersionId] = useState("");
+  const [sourceUnits, setSourceUnits] = useState<Map<string, string>>(new Map());
   const [draft, setDraft] = useState<Intake>();
   const [subject, setSubject] = useState("");
   const [previous, setPrevious] = useState<Intake>();
@@ -66,8 +67,9 @@ function Workspace({ canBuild, operate }: { canBuild: boolean; operate: boolean 
   const forms = published.data.filter(f => !published.data?.some(next => next.previousId === f.id));
   const form = forms.find(r => r.id === formId);
   const base = previous && !previous.formId ? previous : undefined;
+  const sourceUnit = fields.map(field => sourceUnits.get(fieldId(field))).find(Boolean);
   const choices = paths.data.filter(path => path.active && (form ? path.unitId === form.request.unitId && path.id === form.request.versionId :
-    path.preventSelfApproval && (!base || base.request.unitId === path.unitId)));
+    path.preventSelfApproval && (!base || base.request.unitId === path.unitId) && (!sourceUnit || path.unitId === sourceUnit)));
   const filtered = rows.data.filter(row => matches(row, search));
   const history = published.data.filter(r => r.collectionId === form?.collectionId);
   const entries = register.data.filter(r => r.collectionId === form?.collectionId && matches(r, query));
@@ -77,6 +79,7 @@ function Workspace({ canBuild, operate }: { canBuild: boolean; operate: boolean 
     setKey(crypto.randomUUID());
     setFormId(id);
     setVersionId("");
+    setSourceUnits(new Map());
     setSubject(parent?.request.subject ?? "");
     setPrevious(parent);
     setFields(design ?? [blank()]);
@@ -122,6 +125,7 @@ function Workspace({ canBuild, operate }: { canBuild: boolean; operate: boolean 
           {choices.filter(p => !draft || draft.request.versionId === p.id).map(path => <option key={path.id} value={path.id}>{path.name} · {path.version}</option>)}
         </select></label>
         <div className="space-y-2 sm:col-span-2">
+          {sourceUnit && <p role="status">{t("productSourceUnit")}</p>}
           {!choices.length && <p role="status">{t("productNoPath")}</p>}
           {write.error && <div role="alert"><ErrorBand message={describe(write.error)} /></div>}
           <Button type="submit" form={draftFormId} disabled={write.isPending || !choices.length || (!form && !canBuild)}>{t("productSave")}</Button>
@@ -129,7 +133,13 @@ function Workspace({ canBuild, operate }: { canBuild: boolean; operate: boolean 
       </div>}
     </EntityListCard>
     {canBuild && !draft && !base && <Exchange key={key + versionId} formId={form?.id} versionId={versionId}
-      add={fields.length < 12 ? choices => setFields([...fields, { ...blank(), kind: "choice", choices }]) : undefined} />}
+      add={fields.length < 12 ? options => {
+        const path = choices.find(item => item.id === versionId);
+        if (!path) return;
+        const field = { ...blank(), kind: "choice", choices: options };
+        setSourceUnits(new Map(sourceUnits).set(fieldId(field), path.unitId));
+        setFields([...fields, field]);
+      } : undefined} />}
     {form && <EntityListCard className="min-w-0 space-y-3 p-4">
       <h2 id={registerTitleId}>{t("productRegister")} · {form.request.subject}</h2>
       <label className="block">{t("productSearch")}<Input type="search" value={query} onChange={e => setQuery(e.target.value)} /></label>

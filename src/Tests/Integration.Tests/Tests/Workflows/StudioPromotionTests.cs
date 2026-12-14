@@ -69,10 +69,23 @@ public sealed partial class WorkflowTests
             draft.Request.UnitId.ShouldBe(to);
             draft.History.Single().Comment!.ShouldContain(form.Id.ToString());
             var listing = $"{Base}/studio/sources?versionId={target}";
+            const string lookup = Base + "/studio/lookup";
+            var (builderId, address) = await _scenario.CreateUserAsync(admin, P.ManageDefinitions, P.Request);
+            await ScopeAsync(admin, from, builderId, P.ManageDefinitions);
+            await ScopeAsync(admin, from, builderId, P.Request);
+            using var builder = await _auth.CreateAuthenticatedClientAsync(address, TestConstants.DefaultPassword);
+            (await builder.GetAsync(export)).EnsureSuccessStatusCode();
+            (await builder.PostAsJsonAsync(import, body)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+            (await builder.GetAsync(listing)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+            (await builder.PostAsJsonAsync(lookup, new StudioLookup(target, "zones"))).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+            await ScopeAsync(admin, to, reviewerId, P.Approve);
+            (await ActAsync(admin, id, 1, "Submit")).EnsureSuccessStatusCode();
+            (await ActAsync(reviewer, id, 3, "Approve")).EnsureSuccessStatusCode();
+            var promoted = (await admin.GetFromJsonAsync<List<IntakeDto>>($"{Base}/studio?requestId={id}"))!.Single();
+            (await builder.GetAsync($"{Base}/studio/export?formId={promoted.Id}")).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
             (await reviewer.GetAsync(listing)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
             var sources = await admin.GetFromJsonAsync<List<StudioSource>>(listing);
             sources!.Single().ShouldBe(new StudioSource("zones", "Https"));
-            const string lookup = Base + "/studio/lookup";
             (await admin.PostAsJsonAsync(lookup, new StudioLookup(target, "unknown"))).StatusCode.ShouldBe(HttpStatusCode.NotFound);
             (await admin.PostAsJsonAsync(lookup, new StudioLookup(target, "zones"))).StatusCode.ShouldBe(HttpStatusCode.Conflict);
             (await admin.PostAsJsonAsync(lookup, new { versionId = target, source = "zones", sql = "ignored" }))
