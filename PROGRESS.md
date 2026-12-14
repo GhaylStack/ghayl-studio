@@ -44,3 +44,7 @@ The expanded live review found and corrected bright primary buttons, weak focus 
 ## 2026-12-14 · Preview keyboard safety
 
 At 6f5f06c, Enter inside preview adds a local row even when a draft is ready to save. The [19 passing browser checks](docs/TEST-EVIDENCE.md#studio-preview-keyboard-isolation) include explicit Save payload verification and immediate focus contrast. The regenerated handbook includes current register rules and a bilingual human screen-reader procedure. Speech verification and ST-10 remain open.
+
+## 2026-12-14 · Verified schema transfer and approved choices
+
+Source 36df9b5 adds signed format 1 promotion to a separate local draft with provenance, independent review, bounded PostgreSQL and HTTPS option snapshots. [Evidence](docs/TEST-EVIDENCE.md#verified-transfer-and-approved-choices) covers 14 unit, 64 architecture, 9 Docker HTTP and 21 mocked browser cases. Operator deployment checks are open. See the [English](docs/en/deployment.md) and [Arabic](docs/ar/deployment.md) setup guides. No stable release or production deployment.

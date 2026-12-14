@@ -2,7 +2,7 @@
 
 [Scope at 6e4eacc](https://github.com/GhaylStack/ghayl-studio/blob/6e4eacc1d2bde326bed67fb62b93c46a87082e60/FEATURE-MATRIX.md) · [test inventory](TEST-EVIDENCE.md) · [remaining release gates](../RELEASE-CHECKLIST.md)
 
-Each row covers its stated criterion. “Proved” applies to the recorded fixture only. “Implemented needing acceptance” identifies evidence still needed. “Needs implementation” and “externally blocked” distinguish code gaps from unavailable infrastructure. P2 promotion and connectors remain deferred.
+Each row covers its stated criterion. “Proved” applies to the recorded fixture only. “Implemented needing acceptance” identifies evidence still needed. “Needs implementation” and “externally blocked” distinguish code gaps from unavailable infrastructure. The P2 extension below covers standalone schema promotion and approved choice snapshots. Arbitrary queries, URLs and external write actions remain outside this scope.
 
 | ID | Priority | Criterion | Status | Remaining work | Owner | Tested SHA | Evidence path | Blocker |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -20,3 +20,11 @@ Each row covers its stated criterion. “Proved” applies to the recorded fixtu
 | ST-PERF | P0 | 20 scoped readers, 10 minutes, 100 records per response, p95 below 500 ms with zero errors | Proved | Reproduce Linux resource limits separately | Performance QA | 5d7296c | [Report](QA-CYCLE-3.md) and [1,500 timings](qa-register-times.csv) | None on Windows |
 
 The tested code is identified by source revision. See [build provenance and environment](QA-CYCLE-3.md) for the initial binary metadata, later checks and limitations. ST-PERF is the checklist performance gate in addition to the eleven scope rows.
+
+## Extension acceptance
+
+| ID | Priority | Criterion | Status | Remaining work | Owner | Tested SHA | Evidence path | Blocker |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| ST-12 | P2 | Signed standalone schema transfer, source pin, distinct scoped units, retry, provenance and independent approval | Proved | Rehearse on separate deployed hosts with operator-owned keys | Workflows | 36df9b5 | [Local evidence](TEST-EVIDENCE.md#verified-transfer-and-approved-choices) | None for the two-environment fixture |
+| ST-13 | P2 | Fixed read-only PostgreSQL choice query with unit and tenant predicates, builder scope and bounded snapshots | Proved | Validate the dedicated account on deployment | Workflows | 36df9b5 | [PostgreSQL evidence](TEST-EVIDENCE.md#verified-transfer-and-approved-choices) | None for the disposable fixture |
+| ST-14 | P2 | Approved HTTPS choice source with pinned peer, strict JSON and transport limits | Implemented needing acceptance | Verify certificate and egress behavior against an approved operator-owned endpoint | Operations | 36df9b5 | [Offline checks](TEST-EVIDENCE.md#verified-transfer-and-approved-choices) | External traffic excluded from this review |

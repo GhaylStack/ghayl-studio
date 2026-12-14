@@ -53,3 +53,8 @@ Private review only. The coordinator owns release, distribution and deployment. 
 
 - [x] [ST-11 local review](docs/TEST-EVIDENCE.md#studio-keyboard-and-contrast-review) covered 12 combinations, focus traversal, loading, failure, retry, empty state and contrast. Both clients built and linted with zero errors. Chromium passed 25/25.
 - [ ] Keep the human screen-reader and assistive technology review open before release.
+
+## Studio exchange · 36df9b5
+
+- [x] [Local gates](docs/TEST-EVIDENCE.md#verified-transfer-and-approved-choices) passed for signed draft transfer, unit isolation, read-only PostgreSQL, offline HTTPS policy, bilingual UI and handbook regeneration.
+- [ ] Before enabling, rehearse separate deployments, key rotation, least-privilege SQL and live certificate/egress checks with an approved fixture. Keep each source disabled until verified.
